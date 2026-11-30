@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>불렛저널 화면 시안</title>
+<link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
+</head>
+<body>
+<div class="gallery">
+  <header>
+    <span class="app-badge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l2 2 3.5-3.5"/><path d="M13 7h7"/><path d="M4 16l2 2 3.5-3.5"/><path d="M13 16h7"/></svg></span>
+    <h1>불렛저널 화면 시안</h1>
+    <span class="spacer"></span>
+    <button type="button" class="btn" id="theme">라이트/다크 전환</button>
+  </header>
+  <p class="lead">미리보기를 누르면 실제 크기로 열려요. A안과 플로팅 창은 직접 눌러 볼 수 있어요.<br>
+    색은 <code>style.css</code> 맨 위의 변수에 모여 있어요.</p>
+
+  <h2>아침 정리 화면</h2>
+  <div class="shots">
+    <a class="shot" href="review-a.html">
+      <div class="frame" style="width:648px;height:405px"><iframe data-src="review-a.html" width="1440" height="900" style="transform:scale(.45)" tabindex="-1" title="A안 미리보기"></iframe></div>
+      <div class="cap"><b>A안 · 3단 구성</b><span>사이드바 · 목록 · 상세, 눌러 보기 가능</span></div>
+    </a>
+    <a class="shot" href="review-b.html">
+      <div class="frame" style="width:648px;height:405px"><iframe data-src="review-b.html" width="1440" height="900" style="transform:scale(.45)" tabindex="-1" title="B안 미리보기"></iframe></div>
+      <div class="cap"><b>B안 · 한 장씩 집중</b><span>항목 하나만 크게, 정적 시안</span></div>
+    </a>
+  </div>
+
+  <h2>하루 동안 떠 있는 창</h2>
+  <div class="shots">
+    <a class="shot" href="floating.html">
+      <div class="frame" style="width:648px;height:405px"><iframe data-src="floating.html" width="1440" height="900" style="transform:scale(.45)" tabindex="-1" title="플로팅 창 미리보기"></iframe></div>
+      <div class="cap"><b>플로팅 창 · 빠른 추가</b><span>체크, 접기, 받은편지함 처리 가능</span></div>
+    </a>
+  </div>
+</div>
+
+<script>
+  // 미리보기도 지금 테마로 그린다.
+  function loadFrames() {
+    var theme = bjCurrentTheme();
+    document.querySelectorAll('iframe[data-src]').forEach(function (f) {
+      f.src = f.dataset.src + '?theme=' + theme;
+    });
+  }
+  document.getElementById('theme').addEventListener('click', function () { bjToggleTheme(); });
+  document.addEventListener('bj-theme', loadFrames);
+  loadFrames();
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>플로팅 창</title>
+<link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
+</head>
+<body>
+<div class="devbar">
+  <a href="index.html">← 시안 목록</a>
+  <button type="button" onclick="bjToggleTheme()">라이트/다크</button>
+</div>
+
+<div class="desk">
+  <div class="desk-col">
+    <span class="desk-caption">플로팅 창 · 위 ⌃ 버튼으로 접기</span>
+    <div class="float" id="float"></div>
+  </div>
+  <div class="desk-col">
+    <span class="desk-caption">빠른 추가 (⌃⌥Space) · 여기서 Enter를 누르면 왼쪽 창에 들어가요</span>
+    <div class="quickadd">
+      <span class="app-badge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
+      <label class="sr-only" for="quick">오늘 할 일 추가</label>
+      <input id="quick" placeholder="오늘 할 일 추가">
+      <span class="keys">⏎ 저장 · esc 닫기</span>
+    </div>
+    <span class="flash" id="flash"></span>
+  </div>
+</div>
+
+<script src="floating.js"></script>
+</body>
+</html>

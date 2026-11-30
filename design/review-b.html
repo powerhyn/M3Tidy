@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>아침 정리 B안</title>
+<link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
+</head>
+<body>
+<div class="devbar">
+  <a href="index.html">← 시안 목록</a>
+  <button type="button" onclick="bjToggleTheme()">라이트/다크</button>
+</div>
+
+<div class="focus">
+  <header>
+    <div class="brand" style="margin:0">
+      <span class="app-badge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l2 2 3.5-3.5"/><path d="M13 7h7"/><path d="M4 16l2 2 3.5-3.5"/><path d="M13 16h7"/></svg></span>
+      불렛저널
+      <span class="muted" style="font-size:14px;font-weight:400">· 11월 30일 (월) 아침 정리</span>
+    </div>
+    <div class="spacer"></div>
+    <button type="button" class="snooze">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      급한 일이 있어요 · 1시간 뒤 다시
+    </button>
+  </header>
+
+  <div class="steps" aria-label="6개 중 2개 정리">
+    <span class="done"></span><span class="done"></span><span class="now"></span><span></span><span></span><span></span>
+  </div>
+  <p class="muted" style="margin-top:10px;text-align:center;font-size:13px">3 / 6 · 남은 항목 4개</p>
+
+  <main>
+    <div class="focus-card">
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <span class="chip blue" style="font-size:12px;padding:3px 10px">11/29 (일)에서 못 끝낸 일</span>
+        <span class="chip red" style="font-size:12px;padding:3px 10px">↻ 4번 옮김</span>
+      </div>
+      <h1>오래 묵은 블로그 글 정리</h1>
+      <p class="muted" style="line-height:1.6">벌써 4번이나 옮겼어요. 정말 할 일이라면 작게 쪼개거나 날짜를 정하고, 아니라면 지워도 괜찮아요.</p>
+      <div style="display:flex;flex-direction:column;gap:8px;padding-top:4px">
+        <label class="label" for="focus-retype">오늘로 옮기려면 직접 다시 적기</label>
+        <input id="focus-retype" class="retype" style="height:52px;font-size:18px" value="오래 묵은 블로" placeholder="위 문장을 보면서 적어 주세요">
+        <div class="meter"><div style="width:72%"></div></div>
+        <span class="ratio">원문과 58% 일치 · 80% 이상이면 통과 · 붙여넣기는 막혀 있어요</span>
+      </div>
+      <div class="focus-actions">
+        <button type="button" class="btn btn-primary" disabled>오늘로 옮기기</button>
+        <button type="button" class="btn">미루기</button>
+        <button type="button" class="btn">쪼개기</button>
+        <button type="button" class="btn btn-danger">지우기</button>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <b style="font-size:13px">오늘 할 일 3</b>
+    <span class="pill">세탁소에서 코트 찾기 ↻1</span>
+    <span class="pill">우유 사기</span>
+    <span class="pill">운동 30분</span>
+    <div class="spacer"></div>
+    <button type="button" class="btn btn-ghost">← 이전 항목</button>
+    <button type="button" class="btn btn-primary btn-large" disabled>오늘 시작</button>
+  </footer>
+</div>
+</body>
+</html>

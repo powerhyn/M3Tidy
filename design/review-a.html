@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>아침 정리 A안</title>
+<link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
+</head>
+<body>
+<div class="devbar">
+  <a href="index.html">← 시안 목록</a>
+  <button type="button" onclick="bjToggleTheme()">라이트/다크</button>
+  <button type="button" data-action="reset">처음부터</button>
+</div>
+
+<div class="review">
+  <aside class="side">
+    <div class="brand">
+      <span class="app-badge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l2 2 3.5-3.5"/><path d="M13 7h7"/><path d="M4 16l2 2 3.5-3.5"/><path d="M13 16h7"/></svg></span>
+      불렛저널
+    </div>
+    <p class="small muted">좋은 아침이에요</p>
+    <h1 class="date">11월 30일 (월)</h1>
+    <div class="progress" id="progress"></div>
+    <nav class="groups" id="groups" aria-label="정리 묶음"></nav>
+    <div class="spacer"></div>
+    <p class="hint">오늘로 옮기려면 원문을 보고 직접 다시 적어야 해요. 다시 적을 가치가 없는 일이라면 지우세요.</p>
+    <button type="button" class="snooze" data-action="snooze">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      급한 일이 있어요 · 1시간 뒤 다시
+    </button>
+  </aside>
+
+  <main class="center">
+    <div class="stats card" id="stats"></div>
+    <div class="list" id="list"></div>
+    <footer class="footer" id="footer"></footer>
+  </main>
+
+  <aside class="detail" id="panel"></aside>
+</div>
+
+<div id="overlay"></div>
+
+<script src="review-a.js"></script>
+</body>
+</html>
