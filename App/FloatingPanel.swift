@@ -10,20 +10,24 @@ final class FloatingPanel: NSPanel {
 /// 항상 맨 위에 떠 있는 작은 창. 모든 Space와 전체화면 앱 위에도 보인다.
 @MainActor
 final class FloatingPanelController: NSObject, NSWindowDelegate {
-    /// 접힌 창 머리줄 높이.
-    static let collapsedHeight: CGFloat = 50
-    /// 접힌 창에 보여 줄 남은 할 일 개수.
+    // 간격 기준: 창 가장자리 12, 묶음 사이 12, 줄 사이 6, 카드 안쪽 10.
+    static let edge: CGFloat = 12
+    static let sectionGap: CGFloat = 12
+    static let rowGap: CGFloat = 6
+
+    /// 접힌 창: 머리줄(아이콘 버튼 높이) · 머리줄과 목록 사이 · 할 일 줄 높이.
+    static let compactHeaderHeight: CGFloat = 26
+    static let compactHeaderGap: CGFloat = 8
     static let compactCount = 3
     static let compactRowHeight: CGFloat = 30
-    static let compactRowGap: CGFloat = 4
-    static let compactMoreHeight: CGFloat = 24
+    static let compactMoreHeight: CGFloat = 18
 
-    /// 접힌 창 전체 높이: 머리줄 + 할 일(최대 3) + "더 보기" + 아래 여백.
+    /// 접힌 창 전체 높이 = 위 여백 + 머리줄 + 간격 + 할 일(최대 3) + "더 보기" + 아래 여백. 위아래 여백이 같다.
     static func compactHeight(openCount: Int) -> CGFloat {
-        let rows = min(openCount, compactCount)
-        let list = rows > 0 ? CGFloat(rows) * compactRowHeight + CGFloat(rows - 1) * compactRowGap : compactRowHeight
-        let more = openCount > compactCount ? compactMoreHeight : 0
-        return collapsedHeight + list + more + 10
+        let rows = max(1, min(openCount, compactCount))  // 0개면 "모두 끝냈어요" 한 줄
+        let list = CGFloat(rows) * compactRowHeight + CGFloat(rows - 1) * rowGap
+        let more = openCount > compactCount ? rowGap + compactMoreHeight : 0
+        return edge + compactHeaderHeight + compactHeaderGap + list + more + edge
     }
     private static let autosaveName = "FloatingPanel"
 
@@ -52,7 +56,7 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         panel.isFloatingPanel = true
         panel.becomesKeyOnlyIfNeeded = true
         panel.isReleasedWhenClosed = false
-        panel.minSize = NSSize(width: 220, height: Self.collapsedHeight)
+        panel.minSize = NSSize(width: 220, height: Self.compactHeight(openCount: 0))
         for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
             panel.standardWindowButton(button)?.isHidden = true
         }
@@ -178,7 +182,7 @@ struct FloatingView: View {
             } else {
                 expandedHeader
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: FloatingPanelController.sectionGap) {
                         banners
                         AddField(placeholder: "할 일 추가", text: $newText) {
                             model.addTask(newText)
@@ -195,8 +199,8 @@ struct FloatingView: View {
                         }
                         if !model.inbox.items.isEmpty { inboxSection }
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 12)
+                    .padding(.horizontal, FloatingPanelController.edge)
+                    .padding(.bottom, FloatingPanelController.edge)
                 }
             }
         }
@@ -210,7 +214,7 @@ struct FloatingView: View {
     private var compactBody: some View {
         let open = model.openEntries
         let shown = Array(open.prefix(FloatingPanelController.compactCount))
-        return VStack(alignment: .leading, spacing: FloatingPanelController.compactRowGap) {
+        return VStack(alignment: .leading, spacing: FloatingPanelController.rowGap) {
             if open.isEmpty {
                 Label("모두 끝냈어요!", systemImage: "party.popper")
                     .font(.system(size: 12, weight: .medium))
@@ -227,14 +231,14 @@ struct FloatingView: View {
                     Text("+\(open.count - shown.count)개 더 보기")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Theme.textSecondary)
-                        .frame(height: FloatingPanelController.compactMoreHeight - FloatingPanelController.compactRowGap, alignment: .bottom)
+                        .frame(height: FloatingPanelController.compactMoreHeight)
                 }
                 .buttonStyle(.plain)
                 .padding(.leading, 2)
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.bottom, 10)
+        .padding(.horizontal, FloatingPanelController.edge)
+        .padding(.bottom, FloatingPanelController.edge)
     }
 
     // MARK: 머리줄
@@ -255,8 +259,10 @@ struct FloatingView: View {
             Spacer()
             IconButton(symbol: "chevron.down", help: "펼치기") { setCollapsed(false) }
         }
-        .padding(.horizontal, 12)
-        .frame(height: FloatingPanelController.collapsedHeight)
+        .frame(height: FloatingPanelController.compactHeaderHeight)
+        .padding(.horizontal, FloatingPanelController.edge)
+        .padding(.top, FloatingPanelController.edge)
+        .padding(.bottom, FloatingPanelController.compactHeaderGap)
     }
 
     private var expandedHeader: some View {
@@ -275,12 +281,12 @@ struct FloatingView: View {
                 miniStat("\(doneCount)", "완료", Theme.success)
                 miniStat("\(model.inbox.items.count)", "받은편지함", model.inbox.items.isEmpty ? Theme.textTertiary : Theme.inbox)
             }
-            .padding(.vertical, 8)
+            .padding(.vertical, 10)
             .background(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous).fill(Theme.card))
         }
-        .padding(.horizontal, 12)
-        .padding(.top, 14)
-        .padding(.bottom, 10)
+        .padding(.horizontal, FloatingPanelController.edge)
+        .padding(.top, FloatingPanelController.edge)
+        .padding(.bottom, FloatingPanelController.sectionGap)
     }
 
     private func miniStat(_ value: String, _ label: String, _ color: Color) -> some View {
@@ -357,7 +363,6 @@ struct FloatingView: View {
                 }
             }
         }
-        .padding(.top, 4)
     }
 }
 
@@ -371,7 +376,6 @@ private struct SectionLabel: View {
             Image(systemName: symbol).font(.system(size: 11, weight: .bold)).foregroundStyle(color)
             Text(text).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.textSecondary)
         }
-        .padding(.top, 4)
     }
 }
 
@@ -415,13 +419,13 @@ private struct TaskSection: View {
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.textSecondary)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
+                    .padding(.vertical, 12)
             } else if open.isEmpty {
                 Label("모두 끝냈어요!", systemImage: "party.popper")
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(Theme.success)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
+                    .padding(.vertical, 12)
             }
             ForEach(open) { row($0) }
 
@@ -487,8 +491,8 @@ private struct TaskSection: View {
                 Chip(text: "↻\(item.carryCount)", color: item.isOverMigrated ? Theme.accent : Theme.textSecondary)
             }
         }
-        .padding(.vertical, 9)
-        .padding(.horizontal, 11)
+        .padding(.vertical, 8)
+        .padding(.horizontal, 10)
         .background(
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(hoveredID == entry.id ? Theme.cardHover : Theme.card)
@@ -525,7 +529,7 @@ private struct CompactRow: View {
                 Chip(text: "↻\(item.carryCount)", color: item.isOverMigrated ? Theme.accent : Theme.textSecondary)
             }
         }
-        .padding(.horizontal, 9)
+        .padding(.horizontal, 10)
         .frame(height: FloatingPanelController.compactRowHeight)
         .background(
             RoundedRectangle(cornerRadius: 8, style: .continuous)

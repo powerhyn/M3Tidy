@@ -76,7 +76,7 @@ private struct Sidebar: View {
                 AppBadge(size: 30)
                 Text("불렛저널").font(.system(size: 17, weight: .bold))
             }
-            .padding(.bottom, 36)
+            .padding(.bottom, 32)
 
             Text("좋은 아침이에요").font(.system(size: 13)).foregroundStyle(Theme.textSecondary)
             Text(model.today.longLabel).font(.system(size: 22, weight: .bold)).padding(.top, 2)
@@ -119,8 +119,8 @@ private struct Sidebar: View {
                                 Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(Theme.success)
                             }
                         }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 9)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 8)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -148,7 +148,7 @@ private struct Sidebar: View {
         }
         .padding(.horizontal, 24)
         .padding(.top, 40)
-        .padding(.bottom, 28)
+        .padding(.bottom, 24)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Theme.sidebar)
     }
@@ -163,9 +163,9 @@ private struct CenterColumn: View {
     var body: some View {
         VStack(spacing: 0) {
             stats
-                .padding(.horizontal, 36)
-                .padding(.top, 36)
-                .padding(.bottom, 20)
+                .padding(.horizontal, 32)
+                .padding(.top, 40)
+                .padding(.bottom, 24)
 
             if model.offline {
                 Label("오프라인이에요. 폰에서 넣은 항목이 빠졌을 수 있어요.", systemImage: "wifi.slash")
@@ -173,13 +173,13 @@ private struct CenterColumn: View {
                     .foregroundStyle(Theme.warning)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .card(padding: 12, fill: Theme.warning.opacity(0.12))
-                    .padding(.horizontal, 36)
-                    .padding(.bottom, 12)
+                    .padding(.horizontal, 32)
+                    .padding(.bottom, 16)
             }
 
             ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 26) {
+                    VStack(alignment: .leading, spacing: 24) {
                         if model.candidates.isEmpty {
                             VStack(spacing: 10) {
                                 Image(systemName: "sun.max.fill").font(.system(size: 40)).foregroundStyle(Theme.warning)
@@ -200,8 +200,8 @@ private struct CenterColumn: View {
                             }
                         }
                     }
-                    .padding(.horizontal, 36)
-                    .padding(.bottom, 30)
+                    .padding(.horizontal, 32)
+                    .padding(.bottom, 24)
                 }
                 .onChange(of: scrollTarget) {
                     guard let target = scrollTarget else { return }
@@ -226,8 +226,8 @@ private struct CenterColumn: View {
             divider
             StatTile(value: "\(todayCount)", label: "오늘 할 일", color: Theme.success)
         }
-        .padding(.vertical, 6)
-        .card(padding: 14)
+        .padding(.vertical, 4)
+        .card(padding: 16)
     }
 
     private var divider: some View {
@@ -257,8 +257,8 @@ private struct CenterColumn: View {
             .buttonStyle(.pill(.primary, large: true))
             .disabled(!model.session.canStartDay)
         }
-        .padding(.horizontal, 36)
-        .padding(.vertical, 18)
+        .padding(.horizontal, 32)
+        .padding(.vertical, 16)
         .background(Theme.background)
         .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 1) }
     }
@@ -305,7 +305,7 @@ private struct CandidateCard: View {
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
             statusIcon
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(candidate.text)
                     .font(.system(size: 15, weight: decision == nil ? .medium : .regular))
                     .foregroundStyle(decision == nil ? (isRed ? Theme.accent : Theme.text) : Theme.textSecondary)
@@ -328,7 +328,7 @@ private struct CandidateCard: View {
             Spacer(minLength: 12)
             buttons
         }
-        .padding(.vertical, 13)
+        .padding(.vertical, 12)
         .padding(.horizontal, 16)
         .background(
             RoundedRectangle(cornerRadius: Theme.radius, style: .continuous)
@@ -419,9 +419,9 @@ private struct DetailColumn: View {
             case .split(let id): SplitPanel(model: model, id: id).id(id)
             }
         }
-        .padding(.horizontal, 28)
+        .padding(.horizontal, 32)
         .padding(.top, 40)
-        .padding(.bottom, 28)
+        .padding(.bottom, 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
@@ -446,7 +446,7 @@ private struct PanelHeader: View {
                 }
             }
         }
-        .padding(.bottom, 8)
+        .padding(.bottom, 4)
     }
 }
 
@@ -464,7 +464,7 @@ private struct PanelButtons: View {
                 .buttonStyle(.pill(.primary))
                 .disabled(!enabled)
         }
-        .padding(.top, 6)
+        .padding(.top, 4)
     }
 }
 
@@ -474,7 +474,7 @@ private struct TodayPanel: View {
     @State private var newText = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             PanelHeader(title: "오늘 할 일", subtitle: model.today.longLabel, symbol: "sun.max.fill", color: Theme.warning)
 
             AddField(placeholder: "오늘 새로 생각난 일 추가", text: $newText) {
@@ -502,7 +502,7 @@ private struct TodayPanel: View {
                                 .multilineTextAlignment(.center)
                         }
                         .frame(maxWidth: .infinity)
-                        .padding(.top, 40)
+                        .padding(.top, 32)
                     }
                 }
             }
@@ -523,7 +523,7 @@ private struct TodayPanel: View {
                 IconButton(symbol: "xmark", help: "빼기", color: Theme.textTertiary, action: onRemove)
             }
         }
-        .padding(.vertical, 9)
+        .padding(.vertical, 8)
         .padding(.horizontal, 12)
         .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.card))
     }
@@ -538,7 +538,7 @@ private struct MigratePanel: View {
         if let candidate = model.candidate(id) {
             let passed = model.canMigrate(id)
             let ratio = model.ratio(id)
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 12) {
                 PanelHeader(title: "오늘로 옮기기", subtitle: passed ? "2단계 · 필요하면 다듬기" : "1단계 · 원문을 보고 다시 적기", symbol: "arrow.right")
 
                 VStack(alignment: .leading, spacing: 6) {
@@ -546,7 +546,7 @@ private struct MigratePanel: View {
                     Text(candidate.text)
                         .font(.system(size: 18, weight: .medium))
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .card(padding: 14, fill: Theme.background)
+                        .card(padding: 12, fill: Theme.background)
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
@@ -605,12 +605,12 @@ private struct PostponePanel: View {
     var body: some View {
         if let candidate = model.candidate(id) {
             let tomorrow = model.today.adding(days: 1)
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 12) {
                 PanelHeader(title: "미루기", subtitle: "그날 아침 정리에 다시 나와요", symbol: "calendar", color: Theme.scheduled)
                 Text(candidate.text)
                     .font(.system(size: 16, weight: .medium))
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .card(padding: 14, fill: Theme.background)
+                    .card(padding: 12, fill: Theme.background)
                 HStack(spacing: 6) {
                     quick("내일", tomorrow)
                     quick("모레", model.today.adding(days: 2))
@@ -621,7 +621,7 @@ private struct PostponePanel: View {
                     minimum: tomorrow,
                     today: model.today
                 )
-                .card(padding: 14)
+                .card(padding: 12)
                 Label(JournalDate(date: date).longLabel, systemImage: "calendar")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Theme.scheduled)
@@ -646,12 +646,12 @@ private struct SplitPanel: View {
 
     var body: some View {
         if let candidate = model.candidate(id) {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 12) {
                 PanelHeader(title: "쪼개기", subtitle: "바로 손댈 수 있는 작은 일로", symbol: "scissors", color: Theme.carried)
                 Text(candidate.text)
                     .font(.system(size: 16, weight: .medium))
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .card(padding: 14, fill: Theme.background)
+                    .card(padding: 12, fill: Theme.background)
                 Text("나눈 일은 각각 새 일로 오늘에 들어가요.")
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.textSecondary)
@@ -666,7 +666,7 @@ private struct SplitPanel: View {
                                 IconButton(symbol: "minus.circle", help: "빼기", color: Theme.textTertiary) { parts.remove(at: index) }
                             }
                         }
-                        .card(padding: 11)
+                        .card(padding: 10)
                     }
                 }
                 Button {
