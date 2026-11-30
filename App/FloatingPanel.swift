@@ -14,6 +14,10 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
     static let edge: CGFloat = 12
     static let sectionGap: CGFloat = 12
     static let rowGap: CGFloat = 6
+    /// 눈에 보이는 여백을 맞추기 위한 보정: 머리줄 아이콘이 줄 가운데에 있어 들어가 보이는 만큼,
+    /// 글자로 끝나는 줄의 글꼴 아래 여백만큼. (스냅샷 픽셀로 잰 값)
+    static let iconInset: CGFloat = 2
+    static let textDescent: CGFloat = 3
 
     /// 접힌 창: 머리줄(아이콘 버튼 높이) · 머리줄과 목록 사이 · 할 일 줄 높이.
     static let compactHeaderHeight: CGFloat = 26
@@ -22,31 +26,24 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
     static let compactRowHeight: CGFloat = 30
     static let compactMoreHeight: CGFloat = 18
 
-    /// 접힌 창 전체 높이 = 위 여백 + 머리줄 + 간격 + 할 일(최대 3) + "더 보기" + 아래 여백. 위아래 여백이 같다.
+    /// 접힌 창 높이 추정값(실제 높이는 내용을 재서 맞춘다). 처음 그릴 때와 스냅샷에 쓴다.
     static func compactHeight(openCount: Int) -> CGFloat {
         let rows = max(1, min(openCount, compactCount))  // 0개면 "모두 끝냈어요" 한 줄
         let list = CGFloat(rows) * compactRowHeight + CGFloat(rows - 1) * rowGap
         let more = openCount > compactCount ? rowGap + compactMoreHeight : 0
-        return edge + compactHeaderHeight + compactHeaderGap + list + more + edge
+        return (edge - iconInset) + compactHeaderHeight + compactHeaderGap + list + more + (edge - (openCount > compactCount ? textDescent : 0))
     }
     private static let autosaveName = "FloatingPanel"
+    static let minWidth: CGFloat = 220
 
-    let panel: FloatingPanel
-    private let model: AppModel
-    private let prefs: Preferences
-    private var hiddenForReview = false
-
-    init(model: AppModel, prefs: Preferences) {
-        self.model = model
-        self.prefs = prefs
-        panel = FloatingPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 320, height: prefs.floatingExpandedHeight),
+    /// 플로팅 창 모양: 제목 표시줄은 감추고(내용이 그 자리까지 씀) 모서리·그림자는 일반 창과 같게.
+    static func makePanel(width: CGFloat, height: CGFloat) -> FloatingPanel {
+        let panel = FloatingPanel(
+            contentRect: NSRect(x: 0, y: 0, width: width, height: height),
             styleMask: [.titled, .resizable, .nonactivatingPanel, .fullSizeContentView, .utilityWindow],
             backing: .buffered,
             defer: false
         )
-        super.init()
-
         panel.titleVisibility = .hidden
         panel.titlebarAppearsTransparent = true
         panel.isMovableByWindowBackground = true
@@ -56,16 +53,32 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         panel.isFloatingPanel = true
         panel.becomesKeyOnlyIfNeeded = true
         panel.isReleasedWhenClosed = false
-        panel.minSize = NSSize(width: 220, height: Self.compactHeight(openCount: 0))
         for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
             panel.standardWindowButton(button)?.isHidden = true
         }
+        return panel
+    }
+
+    let panel: FloatingPanel
+    private let model: AppModel
+    private let prefs: Preferences
+    private var hiddenForReview = false
+
+    init(model: AppModel, prefs: Preferences) {
+        self.model = model
+        self.prefs = prefs
+        let initialHeight = prefs.floatingCollapsed
+            ? Self.compactHeight(openCount: model.remainingCount)
+            : prefs.floatingExpandedHeight
+        panel = Self.makePanel(width: 320, height: initialHeight)
+        super.init()
         panel.delegate = self
 
         let host = NSHostingView(rootView: FloatingView(
             model: model,
             initiallyCollapsed: prefs.floatingCollapsed,
-            onSetCollapsed: { [weak self] in self?.setCollapsed($0) }
+            onSetCollapsed: { [weak self] in self?.setCollapsed($0) },
+            onContentHeight: { [weak self] in self?.fitHeight(to: $0) }
         ))
         host.sizingOptions = []
         panel.contentView = host
@@ -74,24 +87,7 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
             placeTopRight()
         }
         panel.setFrameAutosaveName(Self.autosaveName)
-        applyCollapsed(prefs.floatingCollapsed, animate: false)
-        // 접힌 상태에서 할 일이 늘거나 줄면 창 높이를 맞춘다.
-        observeChanges { [weak self] in
-            guard let self else { return }
-            let count = self.model.remainingCount
-            if self.prefs.floatingCollapsed { self.fitCompactHeight(openCount: count) }
-        }
-    }
-
-    private func fitCompactHeight(openCount: Int) {
-        let height = Self.compactHeight(openCount: openCount)
-        guard abs(panel.frame.height - height) > 0.5 else { return }
-        var frame = panel.frame
-        frame.origin.y += frame.height - height
-        frame.size.height = height
-        panel.minSize = NSSize(width: 220, height: height)
-        panel.maxSize = NSSize(width: 2000, height: height)
-        panel.setFrame(frame, display: true, animate: false)
+        setHeight(initialHeight)
     }
 
     private func placeTopRight() {
@@ -99,6 +95,31 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         let visible = screen.visibleFrame
         let size = panel.frame.size
         panel.setFrameOrigin(NSPoint(x: visible.maxX - size.width - 16, y: visible.maxY - size.height - 16))
+    }
+
+    // MARK: 높이: 내용에 맞춘다
+
+    /// 화면 높이의 80%까지는 내용 높이 그대로, 넘으면 그 안에서 스크롤.
+    private var maxHeight: CGFloat {
+        ((panel.screen ?? NSScreen.main)?.visibleFrame.height ?? 900) * 0.8
+    }
+
+    /// 내용(위아래 여백 포함)의 실제 높이를 받아 창 높이를 맞춘다. 위쪽 모서리는 그대로 둔다.
+    func fitHeight(to contentHeight: CGFloat) {
+        let height = min(contentHeight.rounded(.up), maxHeight)
+        if !prefs.floatingCollapsed { prefs.floatingExpandedHeight = height }
+        setHeight(height)
+    }
+
+    private func setHeight(_ height: CGFloat) {
+        // 높이는 자동, 너비만 손으로 조절한다.
+        panel.minSize = NSSize(width: Self.minWidth, height: height)
+        panel.maxSize = NSSize(width: 2000, height: height)
+        guard abs(panel.frame.height - height) > 0.5 else { return }
+        var frame = panel.frame
+        frame.origin.y += frame.height - height
+        frame.size.height = height
+        panel.setFrame(frame, display: true, animate: false)
     }
 
     // MARK: 보이기·숨기기
@@ -128,30 +149,10 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
 
     var isCollapsed: Bool { prefs.floatingCollapsed }
 
+    /// 높이는 바뀐 내용을 잰 뒤 fitHeight로 맞춰진다.
     func setCollapsed(_ collapsed: Bool) {
         guard collapsed != prefs.floatingCollapsed else { return }
-        if collapsed { prefs.floatingExpandedHeight = panel.frame.height }
         prefs.floatingCollapsed = collapsed
-        applyCollapsed(collapsed, animate: true)
-    }
-
-    private func applyCollapsed(_ collapsed: Bool, animate: Bool) {
-        var frame = panel.frame
-        let height = collapsed ? Self.compactHeight(openCount: model.remainingCount) : max(prefs.floatingExpandedHeight, 160)
-        frame.origin.y += frame.height - height  // 위쪽 모서리를 고정
-        frame.size.height = height
-        if collapsed {
-            panel.minSize = NSSize(width: 220, height: height)
-            panel.maxSize = NSSize(width: 2000, height: height)
-        } else {
-            panel.minSize = NSSize(width: 220, height: 160)
-            panel.maxSize = NSSize(width: 2000, height: 4000)
-        }
-        panel.setFrame(frame, display: true, animate: animate)
-    }
-
-    func windowDidEndLiveResize(_ notification: Notification) {
-        if !prefs.floatingCollapsed { prefs.floatingExpandedHeight = panel.frame.height }
     }
 }
 
@@ -160,14 +161,19 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
 struct FloatingView: View {
     let model: AppModel
     let onSetCollapsed: (Bool) -> Void
+    /// 내용의 실제 높이(위아래 여백 포함). 창 높이를 여기에 맞춘다.
+    let onContentHeight: (CGFloat) -> Void
     @State private var collapsed: Bool
     @State private var showCompleted: Bool
     @State private var showInbox = true
     @State private var newText = ""
+    @State private var headerHeight: CGFloat = 0
+    @State private var listHeight: CGFloat = 0
 
-    init(model: AppModel, initiallyCollapsed: Bool, onSetCollapsed: @escaping (Bool) -> Void) {
+    init(model: AppModel, initiallyCollapsed: Bool, onSetCollapsed: @escaping (Bool) -> Void, onContentHeight: @escaping (CGFloat) -> Void) {
         self.model = model
         self.onSetCollapsed = onSetCollapsed
+        self.onContentHeight = onContentHeight
         _collapsed = State(initialValue: initiallyCollapsed)
         _showCompleted = State(initialValue: !model.prefs.hideCompleted)
     }
@@ -175,38 +181,57 @@ struct FloatingView: View {
     private var isToday: Bool { model.displayDate == model.today }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        Group {
             if collapsed {
-                collapsedHeader
-                compactBody
+                VStack(alignment: .leading, spacing: 0) {
+                    collapsedHeader
+                    compactBody
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { onContentHeight($0) }
             } else {
-                expandedHeader
-                ScrollView {
-                    VStack(alignment: .leading, spacing: FloatingPanelController.sectionGap) {
-                        banners
-                        AddField(placeholder: "할 일 추가", text: $newText) {
-                            model.addTask(newText)
-                            newText = ""
-                        }
-                        TaskSection(model: model, date: model.displayDate, document: model.displayDocument, showCompleted: $showCompleted) {
-                            model.prefs.hideCompleted = !showCompleted
-                        }
-                        if !isToday && !model.todayDocument.tasks.isEmpty {
-                            SectionLabel(text: "오늘 미리 적은 일", symbol: "sun.max", color: Theme.warning)
-                            TaskSection(model: model, date: model.today, document: model.todayDocument, showCompleted: $showCompleted) {
-                                model.prefs.hideCompleted = !showCompleted
-                            }
-                        }
-                        if !model.inbox.items.isEmpty { inboxSection }
+                VStack(alignment: .leading, spacing: 0) {
+                    expandedHeader
+                        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { headerHeight = $0; reportExpanded() }
+                    ScrollView {
+                        expandedList
+                            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { listHeight = $0; reportExpanded() }
                     }
-                    .padding(.horizontal, FloatingPanelController.edge)
-                    .padding(.bottom, FloatingPanelController.edge)
                 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Theme.background)
         .foregroundStyle(Theme.text)
+        // 감춘 제목 표시줄 자리까지 내용을 채운다(그래야 위 여백이 정확히 12).
+        .ignoresSafeArea()
+    }
+
+    private func reportExpanded() {
+        guard !collapsed, headerHeight > 0, listHeight > 0 else { return }
+        onContentHeight(headerHeight + listHeight)
+    }
+
+    private var expandedList: some View {
+        VStack(alignment: .leading, spacing: FloatingPanelController.sectionGap) {
+            banners
+            AddField(placeholder: "할 일 추가", text: $newText) {
+                model.addTask(newText)
+                newText = ""
+            }
+            TaskSection(model: model, date: model.displayDate, document: model.displayDocument, showCompleted: $showCompleted) {
+                model.prefs.hideCompleted = !showCompleted
+            }
+            if !isToday && !model.todayDocument.tasks.isEmpty {
+                SectionLabel(text: "오늘 미리 적은 일", symbol: "sun.max", color: Theme.warning)
+                TaskSection(model: model, date: model.today, document: model.todayDocument, showCompleted: $showCompleted) {
+                    model.prefs.hideCompleted = !showCompleted
+                }
+            }
+            if !model.inbox.items.isEmpty { inboxSection }
+        }
+        .padding(.horizontal, FloatingPanelController.edge)
+        .padding(.bottom, FloatingPanelController.edge)
     }
 
     // MARK: 접힌 창 본문
@@ -238,7 +263,7 @@ struct FloatingView: View {
             }
         }
         .padding(.horizontal, FloatingPanelController.edge)
-        .padding(.bottom, FloatingPanelController.edge)
+        .padding(.bottom, FloatingPanelController.edge - (open.count > shown.count ? FloatingPanelController.textDescent : 0))
     }
 
     // MARK: 머리줄
@@ -261,7 +286,7 @@ struct FloatingView: View {
         }
         .frame(height: FloatingPanelController.compactHeaderHeight)
         .padding(.horizontal, FloatingPanelController.edge)
-        .padding(.top, FloatingPanelController.edge)
+        .padding(.top, FloatingPanelController.edge - FloatingPanelController.iconInset)
         .padding(.bottom, FloatingPanelController.compactHeaderGap)
     }
 
@@ -285,7 +310,7 @@ struct FloatingView: View {
             .background(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous).fill(Theme.card))
         }
         .padding(.horizontal, FloatingPanelController.edge)
-        .padding(.top, FloatingPanelController.edge)
+        .padding(.top, FloatingPanelController.edge - FloatingPanelController.iconInset)
         .padding(.bottom, FloatingPanelController.sectionGap)
     }
 

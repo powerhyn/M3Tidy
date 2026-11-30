@@ -69,12 +69,40 @@ enum Snapshots {
         app.reload()
         for dark in [false, true] {
             let suffix = dark ? "dark" : "light"
-            render(FloatingView(model: app, initiallyCollapsed: false, onSetCollapsed: { _ in }), size: NSSize(width: 320, height: 600), dark: dark, to: out.appendingPathComponent("floating-\(suffix).png"))
-            render(FloatingView(model: app, initiallyCollapsed: true, onSetCollapsed: { _ in }), size: NSSize(width: 320, height: FloatingPanelController.compactHeight(openCount: app.remainingCount)), dark: dark, to: out.appendingPathComponent("floating-collapsed-\(suffix).png"))
+            for collapsed in [false, true] {
+                renderFloating(app: app, collapsed: collapsed, dark: dark,
+                               to: out.appendingPathComponent(collapsed ? "floating-collapsed-\(suffix).png" : "floating-\(suffix).png"))
+            }
         }
         try? FileManager.default.removeItem(at: folder)
         print("스냅샷 저장: \(out.path)")
         return true
+    }
+
+    /// 실제 플로팅 창과 같은 모양의 창(감춘 제목 표시줄 포함)에 그리고, 내용 높이에 맞춘 뒤 찍는다.
+    private static func renderFloating(app: AppModel, collapsed: Bool, dark: Bool, to url: URL) {
+        let panel = FloatingPanelController.makePanel(width: 320, height: 400)
+        panel.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        panel.setFrameOrigin(NSPoint(x: -20000, y: -20000))
+        let host = NSHostingView(rootView: FloatingView(
+            model: app,
+            initiallyCollapsed: collapsed,
+            onSetCollapsed: { _ in },
+            onContentHeight: { height in
+                var frame = panel.frame
+                frame.size.height = height.rounded(.up)
+                panel.setFrame(frame, display: true)
+            }
+        ))
+        host.sizingOptions = []
+        panel.contentView = host
+        panel.orderFrontRegardless()
+        RunLoop.current.run(until: Date().addingTimeInterval(1.0))
+        let view = panel.contentView!
+        guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
+        view.cacheDisplay(in: view.bounds, to: rep)
+        try? rep.representation(using: .png, properties: [:])?.write(to: url)
+        panel.orderOut(nil)
     }
 
     private static func render<V: View>(_ view: V, size: NSSize, dark: Bool, to url: URL) {

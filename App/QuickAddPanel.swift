@@ -91,6 +91,7 @@ private struct QuickAddView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.card)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.accentDecor).frame(height: 3) }
+        .ignoresSafeArea()
         .onChange(of: state.focusToken) { focused = true }
         .onAppear { focused = true }
     }
