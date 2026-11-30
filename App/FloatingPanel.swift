@@ -10,20 +10,19 @@ final class FloatingPanel: NSPanel {
 /// 항상 맨 위에 떠 있는 작은 창. 모든 Space와 전체화면 앱 위에도 보인다.
 @MainActor
 final class FloatingPanelController: NSObject, NSWindowDelegate {
-    static let collapsedHeight: CGFloat = 44
+    static let collapsedHeight: CGFloat = 50
     private static let autosaveName = "FloatingPanel"
 
     let panel: FloatingPanel
     private let model: AppModel
     private let prefs: Preferences
     private var hiddenForReview = false
-    var onQuickAdd: (() -> Void)?
 
     init(model: AppModel, prefs: Preferences) {
         self.model = model
         self.prefs = prefs
         panel = FloatingPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 300, height: prefs.floatingExpandedHeight),
+            contentRect: NSRect(x: 0, y: 0, width: 320, height: prefs.floatingExpandedHeight),
             styleMask: [.titled, .resizable, .nonactivatingPanel, .fullSizeContentView, .utilityWindow],
             backing: .buffered,
             defer: false
@@ -45,7 +44,11 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         }
         panel.delegate = self
 
-        let host = NSHostingView(rootView: FloatingView(model: model, controller: self))
+        let host = NSHostingView(rootView: FloatingView(
+            model: model,
+            initiallyCollapsed: prefs.floatingCollapsed,
+            onSetCollapsed: { [weak self] in self?.setCollapsed($0) }
+        ))
         host.sizingOptions = []
         panel.contentView = host
 
@@ -121,79 +124,110 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
 
 struct FloatingView: View {
     let model: AppModel
-    let controller: FloatingPanelController
+    let onSetCollapsed: (Bool) -> Void
     @State private var collapsed: Bool
-    @State private var hideCompleted: Bool
+    @State private var showCompleted: Bool
     @State private var showInbox = true
+    @State private var newText = ""
 
-    init(model: AppModel, controller: FloatingPanelController) {
+    init(model: AppModel, initiallyCollapsed: Bool, onSetCollapsed: @escaping (Bool) -> Void) {
         self.model = model
-        self.controller = controller
-        _collapsed = State(initialValue: controller.isCollapsed)
-        _hideCompleted = State(initialValue: model.prefs.hideCompleted)
+        self.onSetCollapsed = onSetCollapsed
+        _collapsed = State(initialValue: initiallyCollapsed)
+        _showCompleted = State(initialValue: !model.prefs.hideCompleted)
     }
+
+    private var isToday: Bool { model.displayDate == model.today }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header
+            if collapsed { collapsedHeader } else { expandedHeader }
             if !collapsed {
-                Divider()
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 10) {
                         banners
-                        TaskList(model: model, date: model.displayDate, document: model.displayDocument, hideCompleted: hideCompleted)
-                        if model.displayDate != model.today && !model.todayDocument.tasks.isEmpty {
-                            SectionTitle(text: "오늘 미리 적은 일")
-                            TaskList(model: model, date: model.today, document: model.todayDocument, hideCompleted: hideCompleted)
+                        AddField(placeholder: "할 일 추가", text: $newText) {
+                            model.addTask(newText)
+                            newText = ""
+                        }
+                        TaskSection(model: model, date: model.displayDate, document: model.displayDocument, showCompleted: $showCompleted) {
+                            model.prefs.hideCompleted = !showCompleted
+                        }
+                        if !isToday && !model.todayDocument.tasks.isEmpty {
+                            SectionLabel(text: "오늘 미리 적은 일", symbol: "sun.max", color: Theme.warning)
+                            TaskSection(model: model, date: model.today, document: model.todayDocument, showCompleted: $showCompleted) {
+                                model.prefs.hideCompleted = !showCompleted
+                            }
                         }
                         if !model.inbox.items.isEmpty { inboxSection }
                     }
-                    .padding(10)
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 12)
                 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(.regularMaterial)
+        .background(Theme.background)
+        .foregroundStyle(Theme.text)
     }
 
     // MARK: 머리줄
 
-    private var header: some View {
+    private var openCount: Int { model.remainingCount }
+    private var doneCount: Int { model.displayDocument.tasks.filter(\.isDone).count }
+
+    private var collapsedHeader: some View {
         HStack(spacing: 8) {
-            if collapsed {
-                Text("남은 \(model.remainingCount)")
-                    .font(.headline)
-                if !model.inbox.items.isEmpty {
-                    Text("· 받은편지함 \(model.inbox.items.count)").foregroundStyle(.teal)
-                }
-                if model.hasIssue {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
-                }
-            } else {
-                Text(model.displayDate.longLabel).font(.headline)
-                Text("남은 \(model.remainingCount)").foregroundStyle(.secondary)
+            AppBadge(size: 22)
+            Text("남은 \(openCount)").font(.system(size: 14, weight: .semibold))
+            if !model.inbox.items.isEmpty {
+                Chip(text: "받은편지함 \(model.inbox.items.count)", color: Theme.inbox, symbol: "tray")
+            }
+            if model.hasIssue {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.accent)
             }
             Spacer()
-            if !collapsed {
-                iconButton(hideCompleted ? "eye.slash" : "eye", help: "완료 항목 숨기기") {
-                    hideCompleted.toggle()
-                    model.prefs.hideCompleted = hideCompleted
-                }
-                iconButton("plus", help: "할 일 추가") { controller.onQuickAdd?() }
-            }
-            iconButton(collapsed ? "chevron.down" : "chevron.up", help: collapsed ? "펼치기" : "접기") {
-                collapsed.toggle()
-                controller.setCollapsed(collapsed)
-            }
+            IconButton(symbol: "chevron.down", help: "펼치기") { setCollapsed(false) }
         }
         .padding(.horizontal, 12)
         .frame(height: FloatingPanelController.collapsedHeight)
     }
 
-    private func iconButton(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: symbol) }
-            .buttonStyle(.borderless)
-            .help(help)
+    private var expandedHeader: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                AppBadge(size: 26)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(isToday ? "오늘" : "정리 전").font(.system(size: 16, weight: .bold))
+                    Text(model.displayDate.longLabel).font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                }
+                Spacer()
+                IconButton(symbol: "chevron.up", help: "접기") { setCollapsed(true) }
+            }
+            HStack(spacing: 0) {
+                miniStat("\(openCount)", "남음", Theme.accent)
+                miniStat("\(doneCount)", "완료", Theme.success)
+                miniStat("\(model.inbox.items.count)", "받은편지함", model.inbox.items.isEmpty ? Theme.textTertiary : Theme.inbox)
+            }
+            .padding(.vertical, 8)
+            .background(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous).fill(Theme.card))
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 14)
+        .padding(.bottom, 10)
+    }
+
+    private func miniStat(_ value: String, _ label: String, _ color: Color) -> some View {
+        VStack(spacing: 1) {
+            Text(value).font(.system(size: 18, weight: .semibold, design: .rounded)).foregroundStyle(color).monospacedDigit()
+            Text(label).font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func setCollapsed(_ value: Bool) {
+        collapsed = value
+        onSetCollapsed(value)
     }
 
     // MARK: 알림 띠
@@ -203,17 +237,19 @@ struct FloatingView: View {
         if let end = model.snoozeEnds, model.isReviewPending, model.review == nil {
             TimelineView(.periodic(from: .now, by: 30)) { context in
                 let minutes = max(0, Int(end.timeIntervalSince(context.date) / 60) + 1)
-                Banner(text: "정리 대기 중 · \(minutes)분 남음", color: .orange, action: ("지금 정리", { model.startReviewNow() }))
+                Banner(symbol: "clock", text: "정리 대기 중 · \(minutes)분 남음", color: Theme.warning,
+                       action: ("지금 정리", { model.startReviewNow() }))
             }
         } else if model.isReviewPending, model.review == nil {
-            Banner(text: "새 날이에요. 다음 잠금 해제 때 정리해요.", color: .blue, action: ("지금 정리", { model.startReviewNow() }))
+            Banner(symbol: "sunrise", text: "새 날이에요. 다음 잠금 해제 때 정리해요.", color: Theme.carried,
+                   action: ("지금 정리", { model.startReviewNow() }))
         }
         if !model.conflictCopies.isEmpty {
-            Banner(text: "충돌 사본 \(model.conflictCopies.count)개: \(model.conflictCopies.joined(separator: ", "))", color: .red,
+            Banner(symbol: "exclamationmark.triangle.fill", text: "충돌 사본 \(model.conflictCopies.count)개: \(model.conflictCopies.joined(separator: ", "))", color: Theme.accent,
                    action: ("폴더 열기", { NSWorkspace.shared.open(model.folderURL) }))
         }
         if let error = model.errorMessage {
-            Banner(text: error, color: .red, action: nil)
+            Banner(symbol: "exclamationmark.circle.fill", text: error, color: Theme.accent, action: nil)
         }
     }
 
@@ -222,125 +258,177 @@ struct FloatingView: View {
     private var inboxSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             Button {
-                showInbox.toggle()
+                withAnimation(.easeOut(duration: 0.15)) { showInbox.toggle() }
             } label: {
-                HStack {
+                HStack(spacing: 6) {
+                    SectionLabel(text: "받은편지함 \(model.inbox.items.count)", symbol: "tray.and.arrow.down", color: Theme.inbox)
                     Image(systemName: showInbox ? "chevron.down" : "chevron.right")
-                    Text("받은편지함 \(model.inbox.items.count)개").bold()
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(Theme.textTertiary)
+                    Spacer()
                 }
-                .foregroundStyle(.teal)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .padding(.top, 6)
 
             if showInbox {
                 ForEach(Array(model.inbox.items.enumerated()), id: \.offset) { _, item in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(item.text)
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 10) {
+                            CheckCircle(isOn: false, color: Theme.inbox, size: 18)
+                            Text(item.text).font(.system(size: 13))
+                            Spacer(minLength: 0)
+                        }
                         HStack(spacing: 6) {
-                            Button("오늘에 추가") { model.processInbox(item, .addToday) }
-                            Button("완료") { model.processInbox(item, .markDone) }
+                            Button("오늘에 추가") { model.processInbox(item, .addToday) }.buttonStyle(.pill(.primary))
+                            Button("완료") { model.processInbox(item, .markDone) }.buttonStyle(.pill)
                             Spacer()
-                            Button("삭제") { model.processInbox(item, .delete) }
-                                .buttonStyle(.link)
+                            Button("삭제") { model.processInbox(item, .delete) }.buttonStyle(.pill(.ghost))
                         }
                         .controlSize(.small)
                     }
-                    .padding(8)
-                    .background(RoundedRectangle(cornerRadius: 6).fill(Color.teal.opacity(0.08)))
+                    .card(padding: 10)
                 }
             }
         }
+        .padding(.top, 4)
     }
 }
 
-private struct SectionTitle: View {
+private struct SectionLabel: View {
     let text: String
+    let symbol: String
+    var color: Color = Theme.textSecondary
+
     var body: some View {
-        Text(text).font(.caption.bold()).foregroundStyle(.secondary).padding(.top, 6)
+        HStack(spacing: 6) {
+            Image(systemName: symbol).font(.system(size: 11, weight: .bold)).foregroundStyle(color)
+            Text(text).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.textSecondary)
+        }
+        .padding(.top, 4)
     }
 }
 
 private struct Banner: View {
+    let symbol: String
     let text: String
     let color: Color
     let action: (String, () -> Void)?
 
     var body: some View {
-        HStack(alignment: .top) {
-            Text(text).font(.callout).fixedSize(horizontal: false, vertical: true)
+        HStack(alignment: .center, spacing: 8) {
+            Image(systemName: symbol).foregroundStyle(color)
+            Text(text).font(.system(size: 12)).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
             if let action {
-                Button(action.0, action: action.1).controlSize(.small)
+                Button(action.0, action: action.1).buttonStyle(.pill)
             }
         }
-        .padding(8)
-        .background(RoundedRectangle(cornerRadius: 6).fill(color.opacity(0.12)))
+        .card(padding: 10, fill: color.opacity(0.12))
     }
 }
 
-/// 체크박스 목록. 미완료가 위, 완료는 취소선을 긋고 아래로.
-private struct TaskList: View {
+/// 체크 목록. 미완료가 위, 완료는 접을 수 있는 "완료됨" 묶음으로.
+private struct TaskSection: View {
     let model: AppModel
     let date: JournalDate
     let document: DayDocument
-    let hideCompleted: Bool
+    @Binding var showCompleted: Bool
+    let onToggleCompleted: () -> Void
     @State private var editingID: UUID?
     @State private var editText = ""
+    @State private var hoveredID: UUID?
 
     var body: some View {
         let entries = document.taskEntries
         let open = entries.filter { !$0.item.isDone }
-        let done = hideCompleted ? [] : entries.filter { $0.item.isDone }
+        let done = entries.filter { $0.item.isDone }
         VStack(alignment: .leading, spacing: 6) {
             if entries.isEmpty {
-                Text("할 일이 없어요.").foregroundStyle(.secondary).font(.callout)
+                Text("할 일이 없어요. 위에서 추가해 보세요.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+            } else if open.isEmpty {
+                Label("모두 끝냈어요!", systemImage: "party.popper")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Theme.success)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
             }
-            ForEach(open + done) { entry in
-                row(entry)
+            ForEach(open) { row($0) }
+
+            if !done.isEmpty {
+                Button {
+                    withAnimation(.easeOut(duration: 0.15)) { showCompleted.toggle() }
+                    onToggleCompleted()
+                } label: {
+                    HStack(spacing: 6) {
+                        Text("완료됨 \(done.count)").font(.system(size: 12, weight: .semibold))
+                        Image(systemName: showCompleted ? "chevron.down" : "chevron.right").font(.system(size: 10, weight: .bold))
+                        Spacer()
+                    }
+                    .foregroundStyle(Theme.textSecondary)
+                    .padding(.top, 6)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                if showCompleted { ForEach(done) { row($0) } }
             }
         }
     }
 
     private func row(_ entry: DayDocument.Entry) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        let item = entry.item
+        return HStack(alignment: .center, spacing: 10) {
             Button {
-                model.toggleDone(entry, on: date)
+                withAnimation(.easeOut(duration: 0.2)) { model.toggleDone(entry, on: date) }
             } label: {
-                Image(systemName: entry.item.isDone ? "checkmark.square.fill" : "square")
-                    .foregroundStyle(entry.item.isDone ? .secondary : .primary)
+                CheckCircle(isOn: item.isDone, color: item.isDone ? Theme.success : (item.isOverMigrated ? Theme.accent : Theme.textTertiary), size: 19)
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(.plain)
 
             if editingID == entry.id {
                 TextField("", text: $editText)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 13))
                     .onSubmit {
                         model.editText(entry, to: editText, on: date)
                         editingID = nil
                     }
                     .onExitCommand { editingID = nil }
             } else {
-                Text(entry.item.text)
-                    .strikethrough(entry.item.isDone)
-                    .foregroundStyle(entry.item.isDone ? Color.secondary : (entry.item.isOverMigrated ? Color.red : Color.primary))
+                Text(item.text)
+                    .font(.system(size: 13))
+                    .strikethrough(item.isDone, color: Theme.textTertiary)
+                    .foregroundStyle(item.isDone ? Theme.textSecondary : (item.isOverMigrated ? Theme.accent : Theme.text))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
                     .onTapGesture(count: 2) {
-                        editText = entry.item.text
+                        editText = item.text
                         editingID = entry.id
                     }
                     .contextMenu {
                         Button("수정") {
-                            editText = entry.item.text
+                            editText = item.text
                             editingID = entry.id
                         }
                         Button("삭제", role: .destructive) { model.delete(entry, on: date) }
                     }
             }
-            if entry.item.carryCount > 0 {
-                Text("↻\(entry.item.carryCount)").font(.caption).foregroundStyle(.secondary)
+            if item.carryCount > 0 {
+                Chip(text: "↻\(item.carryCount)", color: item.isOverMigrated ? Theme.accent : Theme.textSecondary)
             }
         }
+        .padding(.vertical, 9)
+        .padding(.horizontal, 11)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(hoveredID == entry.id ? Theme.cardHover : Theme.card)
+                .shadow(color: .black.opacity(item.isDone ? 0 : 0.05), radius: 2, y: 1)
+        )
+        .opacity(item.isDone ? 0.7 : 1)
+        .onHover { hoveredID = $0 ? entry.id : (hoveredID == entry.id ? nil : hoveredID) }
     }
 }

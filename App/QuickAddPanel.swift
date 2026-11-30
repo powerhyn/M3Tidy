@@ -18,7 +18,7 @@ final class QuickAddPanelController: NSObject, NSWindowDelegate {
     init(model: AppModel) {
         self.model = model
         panel = FloatingPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 520, height: 64),
+            contentRect: NSRect(x: 0, y: 0, width: 560, height: 68),
             styleMask: [.titled, .nonactivatingPanel, .fullSizeContentView],
             backing: .buffered,
             defer: false
@@ -74,18 +74,23 @@ private struct QuickAddView: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "plus.circle.fill").font(.title2).foregroundStyle(.tint)
-            TextField("오늘 할 일 추가 · Enter 저장 · Esc 닫기", text: $state.text)
+        HStack(spacing: 12) {
+            AppBadge(size: 30)
+            TextField("오늘 할 일 추가", text: $state.text)
                 .textFieldStyle(.plain)
-                .font(.title3)
+                .font(.system(size: 20))
+                .foregroundStyle(Theme.text)
                 .focused($focused)
                 .onSubmit(onSubmit)
                 .onExitCommand(perform: onCancel)
+            Text("⏎ 저장 · esc 닫기")
+                .font(.system(size: 11))
+                .foregroundStyle(Theme.textTertiary)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 18)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.regularMaterial)
+        .background(Theme.card)
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.accent).frame(height: 3) }
         .onChange(of: state.focusToken) { focused = true }
         .onAppear { focused = true }
     }

@@ -5,6 +5,9 @@ enum Main {
     @MainActor
     static func main() {
         let app = NSApplication.shared
+        #if DEBUG
+        if Snapshots.runIfRequested() { exit(0) }
+        #endif
         let delegate = AppDelegate()
         app.delegate = delegate
         app.setActivationPolicy(.accessory)

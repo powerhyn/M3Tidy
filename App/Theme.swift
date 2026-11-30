@@ -1,0 +1,358 @@
+import AppKit
+import SwiftUI
+
+/// 따뜻한 토마토 레드 강조색, 연회색 바탕 위 흰 카드, 동그란 체크박스.
+enum Theme {
+    static let accent = Color(light: 0xEE5A46, dark: 0xF26B59)
+    static let accentSoft = Color(light: 0xFDECE9, dark: 0x3A2522)
+
+    static let background = Color(light: 0xF3F4F6, dark: 0x1B1B1D)
+    static let sidebar = Color(light: 0xFAFAFB, dark: 0x232325)
+    static let card = Color(light: 0xFFFFFF, dark: 0x2B2B2E)
+    static let cardHover = Color(light: 0xF7F7F9, dark: 0x323236)
+    static let line = Color(light: 0xE5E6EA, dark: 0x3A3A3E)
+
+    static let text = Color(light: 0x1F2329, dark: 0xF1F1F3)
+    static let textSecondary = Color(light: 0x868C96, dark: 0x9C9CA3)
+    static let textTertiary = Color(light: 0xB3B8BF, dark: 0x6C6C72)
+
+    static let carried = Color(light: 0x3E8BF5, dark: 0x5B9DFF)
+    static let scheduled = Color(light: 0x8B6CEB, dark: 0xA28AF5)
+    static let inbox = Color(light: 0x1FAE9C, dark: 0x3CC7B4)
+    static let success = Color(light: 0x2FB27C, dark: 0x45C98F)
+    static let warning = Color(light: 0xF29A38, dark: 0xF5AA55)
+
+    static let radius: CGFloat = 10
+
+    // AppKit 쪽(입력칸 등)에서 쓰는 같은 색
+    static let nsAccent = NSColor(light: 0xEE5A46, dark: 0xF26B59)
+    static let nsCard = NSColor(light: 0xFFFFFF, dark: 0x2B2B2E)
+    static let nsLine = NSColor(light: 0xE5E6EA, dark: 0x3A3A3E)
+}
+
+extension Color {
+    init(light: UInt32, dark: UInt32) {
+        self.init(nsColor: NSColor(light: light, dark: dark))
+    }
+}
+
+extension NSColor {
+    convenience init(light: UInt32, dark: UInt32) {
+        self.init(name: nil) { appearance in
+            appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(hex: dark) : NSColor(hex: light)
+        }
+    }
+}
+
+extension NSColor {
+    convenience init(hex: UInt32) {
+        self.init(
+            srgbRed: CGFloat((hex >> 16) & 0xFF) / 255,
+            green: CGFloat((hex >> 8) & 0xFF) / 255,
+            blue: CGFloat(hex & 0xFF) / 255,
+            alpha: 1
+        )
+    }
+}
+
+// MARK: - 카드
+
+struct CardModifier: ViewModifier {
+    var padding: CGFloat = 14
+    var fill: Color = Theme.card
+
+    func body(content: Content) -> some View {
+        content
+            .padding(padding)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.radius, style: .continuous)
+                    .fill(fill)
+                    .shadow(color: .black.opacity(0.06), radius: 3, y: 1)
+            )
+    }
+}
+
+extension View {
+    func card(padding: CGFloat = 14, fill: Color = Theme.card) -> some View {
+        modifier(CardModifier(padding: padding, fill: fill))
+    }
+}
+
+// MARK: - 동그란 체크박스
+
+struct CheckCircle: View {
+    var isOn: Bool
+    var color: Color = Theme.accent
+    var symbol: String = "checkmark"
+    var size: CGFloat = 20
+
+    var body: some View {
+        ZStack {
+            if isOn {
+                Circle().fill(color)
+                Image(systemName: symbol)
+                    .font(.system(size: size * 0.5, weight: .bold))
+                    .foregroundStyle(.white)
+            } else {
+                Circle().strokeBorder(color.opacity(0.75), lineWidth: 1.6)
+            }
+        }
+        .frame(width: size, height: size)
+        .contentShape(Circle())
+    }
+}
+
+// MARK: - 버튼
+
+struct PillButtonStyle: ButtonStyle {
+    enum Kind { case primary, secondary, ghost, danger }
+    var kind: Kind = .secondary
+    var large = false
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(large ? .system(size: 16, weight: .semibold) : .system(size: 13, weight: .medium))
+            .padding(.horizontal, large ? 28 : 12)
+            .padding(.vertical, large ? 11 : 6)
+            .foregroundStyle(foreground)
+            .background(
+                RoundedRectangle(cornerRadius: large ? 10 : 7, style: .continuous)
+                    .fill(background)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: large ? 10 : 7, style: .continuous)
+                    .strokeBorder(kind == .secondary ? Theme.line : .clear, lineWidth: 1)
+            )
+            .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.45)
+            .contentShape(Rectangle())
+    }
+
+    private var foreground: Color {
+        switch kind {
+        case .primary: .white
+        case .secondary: Theme.text
+        case .ghost: Theme.textSecondary
+        case .danger: Theme.accent
+        }
+    }
+
+    private var background: Color {
+        switch kind {
+        case .primary: Theme.accent
+        case .secondary: Theme.card
+        case .ghost: .clear
+        case .danger: Theme.accentSoft
+        }
+    }
+}
+
+extension ButtonStyle where Self == PillButtonStyle {
+    static var pill: PillButtonStyle { PillButtonStyle() }
+    static func pill(_ kind: PillButtonStyle.Kind, large: Bool = false) -> PillButtonStyle {
+        PillButtonStyle(kind: kind, large: large)
+    }
+}
+
+/// 아이콘만 있는 작은 버튼.
+struct IconButton: View {
+    let symbol: String
+    let help: String
+    var color: Color = Theme.textSecondary
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(color)
+                .frame(width: 26, height: 26)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(help)
+    }
+}
+
+// MARK: - 작은 표시
+
+struct Chip: View {
+    let text: String
+    var color: Color = Theme.textSecondary
+    var symbol: String?
+
+    var body: some View {
+        HStack(spacing: 3) {
+            if let symbol { Image(systemName: symbol).font(.system(size: 9, weight: .bold)) }
+            Text(text).font(.system(size: 11, weight: .semibold))
+        }
+        .padding(.horizontal, 7)
+        .padding(.vertical, 2)
+        .foregroundStyle(color)
+        .background(Capsule().fill(color.opacity(0.12)))
+    }
+}
+
+struct StatTile: View {
+    let value: String
+    let label: String
+    var color: Color = Theme.accent
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Text(value)
+                .font(.system(size: 26, weight: .semibold, design: .rounded))
+                .foregroundStyle(color)
+                .monospacedDigit()
+            Text(label)
+                .font(.system(size: 12))
+                .foregroundStyle(Theme.textSecondary)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+struct ProgressRing: View {
+    let progress: Double
+    var size: CGFloat = 64
+    var lineWidth: CGFloat = 6
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(Theme.line, lineWidth: lineWidth)
+            Circle()
+                .trim(from: 0, to: min(1, progress))
+                .stroke(Theme.accent, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .opacity(progress > 0 ? 1 : 0)
+                .rotationEffect(.degrees(-90))
+                .animation(.easeOut(duration: 0.3), value: progress)
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+/// 앱 표시: 강조색 원 안의 체크리스트 아이콘.
+struct AppBadge: View {
+    var size: CGFloat = 28
+
+    var body: some View {
+        ZStack {
+            Circle().fill(Theme.accent)
+            Image(systemName: "checklist")
+                .font(.system(size: size * 0.48, weight: .bold))
+                .foregroundStyle(.white)
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+/// 한 줄 입력(SwiftUI TextField)을 카드 모양으로.
+struct AddField: View {
+    let placeholder: String
+    @Binding var text: String
+    var onSubmit: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "plus")
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(Theme.accent)
+            TextField(placeholder, text: $text)
+                .textFieldStyle(.plain)
+                .font(.system(size: 14))
+                .foregroundStyle(Theme.text)
+                .onSubmit(onSubmit)
+        }
+        .card(padding: 12)
+    }
+}
+
+// MARK: - 달력
+
+import BulletCore
+
+/// 테마에 맞춘 월 달력. 일요일 시작, `minimum` 이전 날짜는 고를 수 없다.
+struct MonthCalendar: View {
+    @Binding var selection: JournalDate
+    let minimum: JournalDate
+    let today: JournalDate
+    var color: Color = Theme.scheduled
+    @State private var month: (year: Int, month: Int)
+
+    init(selection: Binding<JournalDate>, minimum: JournalDate, today: JournalDate, color: Color = Theme.scheduled) {
+        _selection = selection
+        self.minimum = minimum
+        self.today = today
+        self.color = color
+        _month = State(initialValue: (selection.wrappedValue.year, selection.wrappedValue.month))
+    }
+
+    private static let weekdays = ["일", "월", "화", "수", "목", "금", "토"]
+
+    var body: some View {
+        VStack(spacing: 10) {
+            HStack {
+                Text("\(String(month.year))년 \(month.month)월").font(.system(size: 15, weight: .semibold))
+                Spacer()
+                IconButton(symbol: "chevron.left", help: "이전 달") { shift(-1) }
+                    .disabled(!canGoBack)
+                    .opacity(canGoBack ? 1 : 0.3)
+                IconButton(symbol: "chevron.right", help: "다음 달") { shift(1) }
+            }
+            HStack(spacing: 0) {
+                ForEach(Self.weekdays.indices, id: \.self) { i in
+                    Text(Self.weekdays[i])
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(i == 0 ? Theme.accent.opacity(0.8) : Theme.textSecondary)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            let cells = days
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 4) {
+                ForEach(cells.indices, id: \.self) { i in
+                    if let day = cells[i] { dayCell(day) } else { Color.clear.frame(height: 34) }
+                }
+            }
+        }
+    }
+
+    private func dayCell(_ day: JournalDate) -> some View {
+        let enabled = day >= minimum
+        let selected = day == selection
+        return Button {
+            selection = day
+        } label: {
+            Text("\(day.day)")
+                .font(.system(size: 13, weight: selected ? .bold : .regular))
+                .foregroundStyle(selected ? .white : (enabled ? Theme.text : Theme.textTertiary))
+                .frame(width: 32, height: 32)
+                .background(Circle().fill(selected ? color : .clear))
+                .overlay(Circle().strokeBorder(day == today && !selected ? Theme.accent.opacity(0.6) : .clear, lineWidth: 1.2))
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+    }
+
+    private var canGoBack: Bool {
+        (month.year, month.month) > (minimum.year, minimum.month)
+    }
+
+    private func shift(_ delta: Int) {
+        var m = month.month + delta, y = month.year
+        if m < 1 { m = 12; y -= 1 }
+        if m > 12 { m = 1; y += 1 }
+        month = (y, m)
+    }
+
+    /// 앞쪽 빈칸(nil) + 그 달의 날짜들.
+    private var days: [JournalDate?] {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let first = JournalDate(month.year, month.month, 1)
+        let weekday = calendar.component(.weekday, from: first.noon(calendar: calendar))  // 1 = 일요일
+        let count = calendar.range(of: .day, in: .month, for: first.noon(calendar: calendar))?.count ?? 30
+        return Array(repeating: nil, count: weekday - 1) + (1...count).map { JournalDate(month.year, month.month, $0) }
+    }
+}

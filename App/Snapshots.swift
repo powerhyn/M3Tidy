@@ -1,0 +1,95 @@
+#if DEBUG
+import AppKit
+import SwiftUI
+import BulletCore
+
+/// 디버그 빌드 전용: 견본 데이터로 화면을 PNG로 그려 디자인을 확인한다.
+/// `BULLET_SNAPSHOT_DIR=/경로 M3BulletJournal.app/Contents/MacOS/M3BulletJournal`
+/// 실제 데이터 폴더와 설정은 건드리지 않는다(임시 폴더 사용, 읽기만).
+@MainActor
+enum Snapshots {
+    static func runIfRequested() -> Bool {
+        guard let dir = ProcessInfo.processInfo.environment["BULLET_SNAPSHOT_DIR"] else { return false }
+        let out = URL(fileURLWithPath: dir, isDirectory: true)
+        try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+        NSApplication.shared.setActivationPolicy(.prohibited)
+
+        let today = JournalClock().journalDate(for: Date())
+        let yesterday = today.adding(days: -1)
+
+        func review(_ mode: ReviewModel.Mode, decided: Bool) -> ReviewModel {
+            var session = ReviewSession(
+                today: today,
+                lastDay: (yesterday, DayDocument(parsing: """
+                - [ ] 분기 보고서 초안 작성 (↻2)
+                - [x] 치과 예약 전화
+                - [ ] 오래 묵은 블로그 글 정리 (↻4)
+                - [ ] 세탁소에서 코트 찾기
+                """)),
+                scheduled: ScheduledDocument(parsing: "- [ ] \(yesterday) | 종합소득세 서류 준비 (↻1)\n"),
+                inbox: InboxDocument(parsing: "- 우유 사기\n- 엄마한테 전화\n"),
+                existingToday: nil
+            )
+            if decided {
+                try? session.decide(2, .migrate(text: "세탁소에서 코트 찾기"))
+                try? session.decide(4, .addToday)
+                session.addNew("운동 30분")
+            }
+            let model = ReviewModel(session: session, existingToday: [], threshold: 0.8, offline: false, canSnooze: true)
+            model.mode = mode
+            if case .migrate(let id) = mode { model.setTyped(id, "분기 보고서 초") }
+            return model
+        }
+
+        let reviewSize = NSSize(width: 1512, height: 945)
+        for dark in [false, true] {
+            let suffix = dark ? "dark" : "light"
+            render(ReviewView(model: review(.overview, decided: true)), size: reviewSize, dark: dark, to: out.appendingPathComponent("review-\(suffix).png"))
+            render(ReviewView(model: review(.migrate(0), decided: false)), size: reviewSize, dark: dark, to: out.appendingPathComponent("review-migrate-\(suffix).png"))
+            render(ReviewView(model: review(.postpone(1), decided: false)), size: reviewSize, dark: dark, to: out.appendingPathComponent("review-postpone-\(suffix).png"))
+        }
+
+        // 플로팅 창: 임시 폴더에 견본 파일
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("bullet-snapshot-\(UUID().uuidString)")
+        if let f = try? JournalFolder(root: folder) {
+            try? f.write(JournalRepository.fileName(for: today), """
+            - [ ] 분기 보고서 초안 작성 (↻3)
+            - [ ] 세탁소에서 코트 찾기 (↻1)
+            - [ ] 운동 30분
+            - [x] 우유 사기
+            - [x] 엄마한테 전화
+
+            """)
+            try? f.write(JournalRepository.inboxFileName, "- 택배 반품 신청\n")
+        }
+        var state = ReviewScheduleState()
+        state.markCompleted(on: today)
+        let app = AppModel(prefs: Preferences(), folderURL: folder, schedule: state)
+        app.reload()
+        for dark in [false, true] {
+            let suffix = dark ? "dark" : "light"
+            render(FloatingView(model: app, initiallyCollapsed: false, onSetCollapsed: { _ in }), size: NSSize(width: 320, height: 600), dark: dark, to: out.appendingPathComponent("floating-\(suffix).png"))
+            render(FloatingView(model: app, initiallyCollapsed: true, onSetCollapsed: { _ in }), size: NSSize(width: 320, height: FloatingPanelController.collapsedHeight), dark: dark, to: out.appendingPathComponent("floating-collapsed-\(suffix).png"))
+        }
+        try? FileManager.default.removeItem(at: folder)
+        print("스냅샷 저장: \(out.path)")
+        return true
+    }
+
+    private static func render<V: View>(_ view: V, size: NSSize, dark: Bool, to url: URL) {
+        let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -20000, y: -20000), size: size), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        let host = NSHostingView(rootView: view)
+        host.sizingOptions = []
+        host.frame = NSRect(origin: .zero, size: size)
+        window.contentView = host
+        window.orderFrontRegardless()
+        host.layoutSubtreeIfNeeded()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.8))
+        guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
+        host.cacheDisplay(in: host.bounds, to: rep)
+        try? rep.representation(using: .png, properties: [:])?.write(to: url)
+        window.orderOut(nil)
+    }
+}
+#endif

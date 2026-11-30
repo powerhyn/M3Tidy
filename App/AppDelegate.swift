@@ -21,7 +21,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         reviewWindows = ReviewWindowController()
         quickAdd = QuickAddPanelController(model: model)
         statusItem = StatusItemController(model: model, floating: floating, quickAdd: quickAdd)
-        floating.onQuickAdd = { [weak self] in self?.quickAdd.show() }
 
         model.onPresentReview = { [weak self] review in
             self?.floating.hideTemporarily()

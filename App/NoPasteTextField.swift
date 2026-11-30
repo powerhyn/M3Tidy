@@ -65,17 +65,18 @@ final class NoPasteTextView: NSTextView {
         allowsUndo = true
         isEditable = true
         isSelectable = true
-        font = .systemFont(ofSize: 18)
-        textContainerInset = NSSize(width: 8, height: 8)
+        font = .systemFont(ofSize: 17)
+        textContainerInset = NSSize(width: 10, height: 11)
         textContainer?.widthTracksTextView = true
         isHorizontallyResizable = false
         isVerticallyResizable = true
         drawsBackground = true
-        backgroundColor = .textBackgroundColor
+        backgroundColor = Theme.nsCard
+        insertionPointColor = Theme.nsAccent
         wantsLayer = true
-        layer?.cornerRadius = 6
-        layer?.borderWidth = 1
-        layer?.borderColor = NSColor.separatorColor.cgColor
+        layer?.cornerRadius = 9
+        layer?.borderWidth = 1.5
+        updateBorder()
 
         isAutomaticTextCompletionEnabled = false
         isAutomaticSpellingCorrectionEnabled = false
@@ -111,6 +112,33 @@ final class NoPasteTextView: NSTextView {
             return false
         default:
             return super.validateUserInterfaceItem(item)
+        }
+    }
+
+    // MARK: 테두리 (포커스되면 강조색)
+
+    private var isFocused = false
+
+    override func becomeFirstResponder() -> Bool {
+        let ok = super.becomeFirstResponder()
+        if ok { isFocused = true; updateBorder() }
+        return ok
+    }
+
+    override func resignFirstResponder() -> Bool {
+        let ok = super.resignFirstResponder()
+        if ok { isFocused = false; updateBorder() }
+        return ok
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        updateBorder()
+    }
+
+    private func updateBorder() {
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            layer?.borderColor = (isFocused ? Theme.nsAccent.withAlphaComponent(0.7) : Theme.nsLine).cgColor
         }
     }
 

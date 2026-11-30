@@ -30,11 +30,12 @@ final class AppModel {
     @ObservationIgnored private var isPreparingReview = false
     @ObservationIgnored private var notifiedConflicts: Set<String> = []
 
-    init(prefs: Preferences) {
+    /// `folderURL`·`schedule`은 스냅샷처럼 실제 데이터를 쓰지 않을 때만 넘긴다.
+    init(prefs: Preferences, folderURL: URL? = nil, schedule: ReviewScheduleState? = nil) {
         self.prefs = prefs
         // Application Support 아래 폴더는 항상 만들 수 있다.
-        self.repository = JournalRepository(folder: try! JournalFolder(root: prefs.journalFolderURL))
-        self.schedule = prefs.scheduleState
+        self.repository = JournalRepository(folder: try! JournalFolder(root: folderURL ?? prefs.journalFolderURL))
+        self.schedule = schedule ?? prefs.scheduleState
         self.displayDate = JournalClock(startHour: prefs.dayStartHour).journalDate(for: Date())
     }
 
