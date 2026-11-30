@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 체크 두 개와 줄 두 개(맥 메뉴 막대 아이콘과 같은 모양), 108dp 중 가운데 66dp 안에 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M36,44 L41,49 L50,40 M58,45 L74,45 M36,64 L41,69 L50,60 M58,65 L74,65" />
+</vector>
