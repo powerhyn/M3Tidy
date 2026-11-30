@@ -345,6 +345,17 @@ struct FloatingView: View {
             Banner(symbol: "exclamationmark.triangle.fill", text: "충돌 사본 \(model.conflictCopies.count)개: \(model.conflictCopies.joined(separator: ", "))", color: Theme.accent,
                    action: ("폴더 열기", { NSWorkspace.shared.open(model.folderURL) }))
         }
+        if let sync = model.sync, sync.hasIssue {
+            let retry: () -> Void = {
+                if sync.status == .authExpired {
+                    sync.connect()
+                } else {
+                    Task { @MainActor in _ = await sync.syncNow() }
+                }
+            }
+            Banner(symbol: "exclamationmark.icloud.fill", text: sync.statusText, color: Theme.accent,
+                   action: (sync.status == .authExpired ? "다시 연결" : "다시 시도", retry))
+        }
         if let error = model.errorMessage {
             Banner(symbol: "exclamationmark.circle.fill", text: error, color: Theme.accent, action: nil)
         }

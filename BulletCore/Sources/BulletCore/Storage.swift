@@ -45,6 +45,29 @@ public struct JournalFolder: Sendable {
         try FileManager.default.moveItem(at: source, to: target)
     }
 
+    /// 파일을 지운다. 없으면 아무것도 안 한다.
+    public func remove(_ relativePath: String) throws {
+        let url = try url(for: relativePath)
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        try FileManager.default.removeItem(at: url)
+    }
+
+    /// 하위 폴더까지 모든 일반 파일의 상대 경로(NFC, 정렬). 숨김 파일·폴더는 뺀다.
+    public func listAll() throws -> [String] {
+        guard let enumerator = FileManager.default.enumerator(
+            at: root, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles, .skipsPackageDescendants]
+        ) else { return [] }
+        var paths: [String] = []
+        let prefix = root.path + "/"
+        for case let url as URL in enumerator {
+            guard try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else { continue }
+            let full = url.standardizedFileURL.path
+            guard full.hasPrefix(prefix) else { continue }
+            paths.append(String(full.dropFirst(prefix.count)).precomposedStringWithCanonicalMapping)
+        }
+        return paths.sorted()
+    }
+
     /// 최상위의 일반 파일 이름(NFC, 정렬).
     public func list() throws -> [String] {
         let urls = try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles])

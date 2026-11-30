@@ -66,6 +66,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         if let error = model.errorMessage {
             add(menu, "⚠️ \(error)") {}.isEnabled = false
         }
+        addSyncItems(menu)
+        menu.addItem(.separator())
         add(menu, "할 일 폴더 열기") { [weak self] in
             guard let self else { return }
             NSWorkspace.shared.open(self.model.folderURL)
@@ -81,6 +83,24 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
         menu.addItem(.separator())
         add(menu, "불렛저널 종료") { NSApp.terminate(nil) }
+    }
+
+    private func addSyncItems(_ menu: NSMenu) {
+        guard let sync = model.sync else { return }
+        if !sync.isConnected {
+            let item = add(menu, sync.status == .connecting ? "Dropbox 연결 중…" : "Dropbox 연결…") { sync.connect() }
+            item.isEnabled = sync.status != .connecting
+            return
+        }
+        let header = NSMenuItem(title: (sync.hasIssue ? "⚠️ " : "") + "Dropbox · " + sync.statusText, action: nil, keyEquivalent: "")
+        header.isEnabled = false
+        menu.addItem(header)
+        if sync.status == .authExpired {
+            add(menu, "Dropbox 다시 연결…") { sync.connect() }
+        } else {
+            add(menu, "지금 동기화") { Task { _ = await sync.syncNow() } }
+        }
+        add(menu, "Dropbox 연결 해제") { sync.disconnect() }
     }
 
     @discardableResult

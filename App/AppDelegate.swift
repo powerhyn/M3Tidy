@@ -17,6 +17,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let prefs = Preferences()
         model = AppModel(prefs: prefs)
+        let sync = SyncCoordinator(
+            folder: model.repository.folder,
+            rootFolder: prefs.subfolderName,
+            stateURL: Preferences.appSupportURL.appendingPathComponent("sync-state.json")
+        )
+        sync.onLocalFilesChanged = { [weak self] in self?.model.reload() }
+        model.sync = sync
         floating = FloatingPanelController(model: model, prefs: prefs)
         reviewWindows = ReviewWindowController()
         quickAdd = QuickAddPanelController(model: model)

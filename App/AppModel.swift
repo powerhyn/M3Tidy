@@ -21,6 +21,8 @@ final class AppModel {
     private(set) var inbox = InboxDocument()
     private(set) var conflictCopies: [String] = []
     private(set) var review: ReviewModel?
+    /// Dropbox 동기화(연결 안 했으면 아무것도 안 함).
+    var sync: SyncCoordinator?
     var errorMessage: String?
 
     @ObservationIgnored var onPresentReview: ((ReviewModel) -> Void)?
@@ -45,7 +47,7 @@ final class AppModel {
 
     var isReviewPending: Bool { schedule.lastCompleted != today }
     var snoozeEnds: Date? { schedule.snoozeEnds(today: today) }
-    var hasIssue: Bool { !conflictCopies.isEmpty || errorMessage != nil }
+    var hasIssue: Bool { !conflictCopies.isEmpty || errorMessage != nil || (sync?.hasIssue ?? false) }
 
     var remainingCount: Int { openEntries.count }
 
@@ -114,8 +116,12 @@ final class AppModel {
         }
     }
 
-    /// 3단계(Dropbox)에서 최대 10초 동기화를 기다린다. 지금은 로컬 폴더만 쓴다.
-    private func syncBeforeReview() async -> Bool { false }
+    /// Dropbox와 최대 10초 맞춘다. 연결돼 있는데 맞추지 못했으면 true(오프라인 표시).
+    private func syncBeforeReview() async -> Bool {
+        let offline = await sync?.syncBeforeReview() ?? false
+        reload()
+        return offline
+    }
 
     private func presentReview(today t: JournalDate, offline: Bool) {
         guard review == nil else { return }
