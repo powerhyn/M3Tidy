@@ -9,6 +9,7 @@
       { text: '분기 보고서 초안 작성', carry: 3, done: false },
       { text: '세탁소에서 코트 찾기', carry: 1, done: false },
       { text: '운동 30분', carry: 0, done: false },
+      { text: '은행 앱으로 자동이체 변경', carry: 0, done: false },
       { text: '우유 사기', carry: 0, done: true },
       { text: '엄마한테 전화', carry: 0, done: true }
     ],
@@ -26,24 +27,42 @@
   var DOWN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   var INBOX = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--inbox-strong)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></svg>';
 
-  function taskHTML(t, i) {
+  function taskHTML(t, i, compact) {
     var red = t.carry >= 3 && !t.done;
+    var size = compact ? ' sm' : '';
     var circle = t.done
-      ? '<button type="button" class="circle filled k-done" data-action="toggle" data-i="' + i + '" aria-label="완료 취소">✓</button>'
-      : '<button type="button" class="circle' + (red ? ' red' : '') + '" data-action="toggle" data-i="' + i + '" aria-label="완료 표시"></button>';
+      ? '<button type="button" class="circle' + size + ' filled k-done" data-action="toggle" data-i="' + i + '" aria-label="완료 취소">✓</button>'
+      : '<button type="button" class="circle' + size + (red ? ' red' : '') + '" data-action="toggle" data-i="' + i + '" aria-label="완료 표시"></button>';
     var chip = t.carry > 0 ? '<span class="chip' + (red ? ' red' : '') + '">↻' + t.carry + '</span>' : '';
-    return '<div class="task' + (t.done ? ' done' : '') + (red ? ' red' : '') + '">' + circle + '<span class="t">' + esc(t.text) + '</span>' + chip + '</div>';
+    return '<div class="task' + (compact ? ' compact' : '') + (t.done ? ' done' : '') + (red ? ' red' : '') + '">' + circle + '<span class="t">' + esc(t.text) + '</span>' + chip + '</div>';
+  }
+
+  /** 접힌 창: 머리줄 + 남은 할 일 최대 3개. */
+  var COMPACT_COUNT = 3;
+  function compactHTML() {
+    var openIdx = [];
+    state.tasks.forEach(function (t, i) { if (!t.done) openIdx.push(i); });
+    var shown = openIdx.slice(0, COMPACT_COUNT);
+    var more = openIdx.length - shown.length;
+
+    var html = '<div class="collapsed-bar">' + BADGE + '<b>남은 ' + openIdx.length + '</b>' +
+      (state.inbox.length ? '<span class="chip teal">받은편지함 ' + state.inbox.length + '</span>' : '') +
+      '<span class="spacer"></span><button type="button" class="icon-btn" data-action="collapse" aria-label="펼치기">' + DOWN + '</button></div>';
+    html += '<div class="compact-body">';
+    if (!openIdx.length) html += '<div class="all-done">모두 끝냈어요!</div>';
+    html += shown.map(function (i) { return taskHTML(state.tasks[i], i, true); }).join('');
+    if (more > 0) html += '<button type="button" class="more" data-action="collapse">+' + more + '개 더 보기</button>';
+    html += '</div>';
+    return html;
   }
 
   function render() {
     var open = [], done = [];
-    state.tasks.forEach(function (t, i) { (t.done ? done : open).push(taskHTML(t, i)); });
+    state.tasks.forEach(function (t, i) { (t.done ? done : open).push(taskHTML(t, i, false)); });
     root.className = 'float' + (state.collapsed ? ' collapsed' : '');
 
     if (state.collapsed) {
-      root.innerHTML = '<div class="collapsed-bar">' + BADGE + '<b>남은 ' + open.length + '</b>' +
-        (state.inbox.length ? '<span class="chip teal">받은편지함 ' + state.inbox.length + '</span>' : '') +
-        '<span class="spacer"></span><button type="button" class="icon-btn" data-action="collapse" aria-label="펼치기">' + DOWN + '</button></div>';
+      root.innerHTML = compactHTML();
       return;
     }
 

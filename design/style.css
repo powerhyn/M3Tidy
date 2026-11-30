@@ -335,7 +335,13 @@ button.circle:hover { border-color: var(--success); }
   background: var(--bg); border-radius: 12px; box-shadow: var(--shadow-pop);
   transition: height .2s ease;
 }
-.float.collapsed { height: 50px; }
+.float.collapsed { height: auto; }
+.compact-body { padding: 0 10px 10px; display: flex; flex-direction: column; gap: 4px; }
+.task.compact { gap: 8px; padding: 6px 9px; }
+.task.compact .t { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.task.compact .circle.sm { width: 17px; height: 17px; }
+.more { align-self: flex-start; padding: 4px 2px 0; border: 0; background: none; font-size: 12px; font-weight: 600; color: var(--text2); }
+.more:hover { color: var(--text); }
 .float-head { padding: 14px 12px 10px; display: flex; flex-direction: column; gap: 12px; }
 .float-title { display: flex; align-items: center; gap: 10px; }
 .float-title .name { font-size: 16px; font-weight: 700; }
