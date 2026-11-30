@@ -3,8 +3,14 @@ import SwiftUI
 
 /// 따뜻한 토마토 레드 강조색, 연회색 바탕 위 흰 카드, 동그란 체크박스.
 enum Theme {
-    static let accent = Color(light: 0xEE5A46, dark: 0xF26B59)
+    /// 버튼·글자용(흰 글자 대비 4.5:1 이상). 시안 design/style.css 의 --accent-strong.
+    static let accent = Color(light: 0xD43C27, dark: 0xD9452F)
+    /// 진행 원·막대 같은 장식용. --accent.
+    static let accentDecor = Color(light: 0xEE5A46, dark: 0xF26B59)
     static let accentSoft = Color(light: 0xFDECE9, dark: 0x3A2522)
+    static let accentLine = Color(light: 0xF5C2B9, dark: 0x6B3329)
+    /// 3번 넘게 옮긴 항목 카드 바탕.
+    static let redCard = Color(light: 0xFFF8F6, dark: 0x33221F)
 
     static let background = Color(light: 0xF3F4F6, dark: 0x1B1B1D)
     static let sidebar = Color(light: 0xFAFAFB, dark: 0x232325)
@@ -13,14 +19,15 @@ enum Theme {
     static let line = Color(light: 0xE5E6EA, dark: 0x3A3A3E)
 
     static let text = Color(light: 0x1F2329, dark: 0xF1F1F3)
-    static let textSecondary = Color(light: 0x868C96, dark: 0x9C9CA3)
-    static let textTertiary = Color(light: 0xB3B8BF, dark: 0x6C6C72)
+    static let textSecondary = Color(light: 0x6B7280, dark: 0xA1A1A8)
+    static let textTertiary = Color(light: 0x9CA3AF, dark: 0x75757C)
 
-    static let carried = Color(light: 0x3E8BF5, dark: 0x5B9DFF)
-    static let scheduled = Color(light: 0x8B6CEB, dark: 0xA28AF5)
-    static let inbox = Color(light: 0x1FAE9C, dark: 0x3CC7B4)
-    static let success = Color(light: 0x2FB27C, dark: 0x45C98F)
-    static let warning = Color(light: 0xF29A38, dark: 0xF5AA55)
+    static let carried = Color(light: 0x2A6FD6, dark: 0x7FB2FF)
+    static let scheduled = Color(light: 0x6A4CD6, dark: 0xB9A6FA)
+    static let inbox = Color(light: 0x137A6D, dark: 0x5AD6C4)
+    static let success = Color(light: 0x1E8A5C, dark: 0x45C98F)
+    static let successDecor = Color(light: 0x2FB27C, dark: 0x45C98F)
+    static let warning = Color(light: 0xC2700F, dark: 0xF5AA55)
 
     static let radius: CGFloat = 10
 
@@ -222,7 +229,7 @@ struct ProgressRing: View {
             Circle().stroke(Theme.line, lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: min(1, progress))
-                .stroke(Theme.accent, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .stroke(Theme.accentDecor, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .opacity(progress > 0 ? 1 : 0)
                 .rotationEffect(.degrees(-90))
                 .animation(.easeOut(duration: 0.3), value: progress)

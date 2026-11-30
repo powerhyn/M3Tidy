@@ -10,7 +10,21 @@ final class FloatingPanel: NSPanel {
 /// 항상 맨 위에 떠 있는 작은 창. 모든 Space와 전체화면 앱 위에도 보인다.
 @MainActor
 final class FloatingPanelController: NSObject, NSWindowDelegate {
+    /// 접힌 창 머리줄 높이.
     static let collapsedHeight: CGFloat = 50
+    /// 접힌 창에 보여 줄 남은 할 일 개수.
+    static let compactCount = 3
+    static let compactRowHeight: CGFloat = 30
+    static let compactRowGap: CGFloat = 4
+    static let compactMoreHeight: CGFloat = 24
+
+    /// 접힌 창 전체 높이: 머리줄 + 할 일(최대 3) + "더 보기" + 아래 여백.
+    static func compactHeight(openCount: Int) -> CGFloat {
+        let rows = min(openCount, compactCount)
+        let list = rows > 0 ? CGFloat(rows) * compactRowHeight + CGFloat(rows - 1) * compactRowGap : compactRowHeight
+        let more = openCount > compactCount ? compactMoreHeight : 0
+        return collapsedHeight + list + more + 10
+    }
     private static let autosaveName = "FloatingPanel"
 
     let panel: FloatingPanel
@@ -57,6 +71,23 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         }
         panel.setFrameAutosaveName(Self.autosaveName)
         applyCollapsed(prefs.floatingCollapsed, animate: false)
+        // 접힌 상태에서 할 일이 늘거나 줄면 창 높이를 맞춘다.
+        observeChanges { [weak self] in
+            guard let self else { return }
+            let count = self.model.remainingCount
+            if self.prefs.floatingCollapsed { self.fitCompactHeight(openCount: count) }
+        }
+    }
+
+    private func fitCompactHeight(openCount: Int) {
+        let height = Self.compactHeight(openCount: openCount)
+        guard abs(panel.frame.height - height) > 0.5 else { return }
+        var frame = panel.frame
+        frame.origin.y += frame.height - height
+        frame.size.height = height
+        panel.minSize = NSSize(width: 220, height: height)
+        panel.maxSize = NSSize(width: 2000, height: height)
+        panel.setFrame(frame, display: true, animate: false)
     }
 
     private func placeTopRight() {
@@ -102,12 +133,12 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
 
     private func applyCollapsed(_ collapsed: Bool, animate: Bool) {
         var frame = panel.frame
-        let height = collapsed ? Self.collapsedHeight : max(prefs.floatingExpandedHeight, 160)
+        let height = collapsed ? Self.compactHeight(openCount: model.remainingCount) : max(prefs.floatingExpandedHeight, 160)
         frame.origin.y += frame.height - height  // 위쪽 모서리를 고정
         frame.size.height = height
         if collapsed {
-            panel.minSize = NSSize(width: 220, height: Self.collapsedHeight)
-            panel.maxSize = NSSize(width: 2000, height: Self.collapsedHeight)
+            panel.minSize = NSSize(width: 220, height: height)
+            panel.maxSize = NSSize(width: 2000, height: height)
         } else {
             panel.minSize = NSSize(width: 220, height: 160)
             panel.maxSize = NSSize(width: 2000, height: 4000)
@@ -141,8 +172,11 @@ struct FloatingView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if collapsed { collapsedHeader } else { expandedHeader }
-            if !collapsed {
+            if collapsed {
+                collapsedHeader
+                compactBody
+            } else {
+                expandedHeader
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
                         banners
@@ -169,6 +203,38 @@ struct FloatingView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Theme.background)
         .foregroundStyle(Theme.text)
+    }
+
+    // MARK: 접힌 창 본문
+
+    private var compactBody: some View {
+        let open = model.openEntries
+        let shown = Array(open.prefix(FloatingPanelController.compactCount))
+        return VStack(alignment: .leading, spacing: FloatingPanelController.compactRowGap) {
+            if open.isEmpty {
+                Label("모두 끝냈어요!", systemImage: "party.popper")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Theme.success)
+                    .frame(maxWidth: .infinity, minHeight: FloatingPanelController.compactRowHeight)
+            }
+            ForEach(shown, id: \.entry.id) { pair in
+                CompactRow(model: model, entry: pair.entry, date: pair.date)
+            }
+            if open.count > shown.count {
+                Button {
+                    setCollapsed(false)
+                } label: {
+                    Text("+\(open.count - shown.count)개 더 보기")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                        .frame(height: FloatingPanelController.compactMoreHeight - FloatingPanelController.compactRowGap, alignment: .bottom)
+                }
+                .buttonStyle(.plain)
+                .padding(.leading, 2)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.bottom, 10)
     }
 
     // MARK: 머리줄
@@ -430,5 +496,41 @@ private struct TaskSection: View {
         )
         .opacity(item.isDone ? 0.7 : 1)
         .onHover { hoveredID = $0 ? entry.id : (hoveredID == entry.id ? nil : hoveredID) }
+    }
+}
+
+/// 접힌 창의 한 줄: 작은 동그라미 + 한 줄로 자른 내용 + 옮김 횟수.
+private struct CompactRow: View {
+    let model: AppModel
+    let entry: DayDocument.Entry
+    let date: JournalDate
+
+    var body: some View {
+        let item = entry.item
+        HStack(spacing: 8) {
+            Button {
+                withAnimation(.easeOut(duration: 0.2)) { model.toggleDone(entry, on: date) }
+            } label: {
+                CheckCircle(isOn: false, color: item.isOverMigrated ? Theme.accent : Theme.textTertiary, size: 17)
+            }
+            .buttonStyle(.plain)
+            .help("완료")
+            Text(item.text)
+                .font(.system(size: 13))
+                .foregroundStyle(item.isOverMigrated ? Theme.accent : Theme.text)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if item.carryCount > 0 {
+                Chip(text: "↻\(item.carryCount)", color: item.isOverMigrated ? Theme.accent : Theme.textSecondary)
+            }
+        }
+        .padding(.horizontal, 9)
+        .frame(height: FloatingPanelController.compactRowHeight)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(Theme.card)
+                .shadow(color: .black.opacity(0.05), radius: 2, y: 1)
+        )
     }
 }

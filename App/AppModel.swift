@@ -47,8 +47,15 @@ final class AppModel {
     var snoozeEnds: Date? { schedule.snoozeEnds(today: today) }
     var hasIssue: Bool { !conflictCopies.isEmpty || errorMessage != nil }
 
-    var remainingCount: Int {
-        displayDocument.tasks.filter { !$0.isDone }.count + (displayDate == today ? 0 : todayDocument.tasks.filter { !$0.isDone }.count)
+    var remainingCount: Int { openEntries.count }
+
+    /// 플로팅 창에 보이는 미완료 항목(보는 날 + 정리 전에 오늘 파일에 미리 적은 일), 파일 순서대로.
+    var openEntries: [(entry: DayDocument.Entry, date: JournalDate)] {
+        var list = displayDocument.taskEntries.filter { !$0.item.isDone }.map { (entry: $0, date: displayDate) }
+        if displayDate != today {
+            list += todayDocument.taskEntries.filter { !$0.item.isDone }.map { (entry: $0, date: today) }
+        }
+        return list
     }
 
     // MARK: 시작

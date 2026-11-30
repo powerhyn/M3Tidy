@@ -332,19 +332,12 @@ private struct CandidateCard: View {
         .padding(.horizontal, 16)
         .background(
             RoundedRectangle(cornerRadius: Theme.radius, style: .continuous)
-                .fill(isActive ? Theme.accentSoft : Theme.card)
+                .fill(isActive ? Theme.accentSoft : (isRed ? Theme.redCard : Theme.card))
                 .shadow(color: .black.opacity(decision == nil ? 0.06 : 0.02), radius: 3, y: 1)
         )
-        .overlay(alignment: .leading) {
-            if isRed {
-                UnevenRoundedRectangle(topLeadingRadius: Theme.radius, bottomLeadingRadius: Theme.radius, style: .continuous)
-                    .fill(Theme.accent)
-                    .frame(width: 4)
-            }
-        }
         .overlay(
             RoundedRectangle(cornerRadius: Theme.radius, style: .continuous)
-                .strokeBorder(isActive ? Theme.accent.opacity(0.5) : .clear, lineWidth: 1.5)
+                .strokeBorder(isActive ? Theme.accent.opacity(0.55) : (isRed ? Theme.accentLine : .clear), lineWidth: 1.5)
         )
         .opacity(decision == nil ? 1 : 0.7)
     }
@@ -572,7 +565,7 @@ private struct MigratePanel: View {
                         ZStack(alignment: .leading) {
                             Capsule().fill(Theme.line)
                             Capsule()
-                                .fill(passed ? Theme.success : Theme.accent)
+                                .fill(passed ? Theme.successDecor : Theme.accentDecor)
                                 .frame(width: geo.size.width * (passed ? 1 : min(1, ratio / model.threshold)))
                                 .animation(.easeOut(duration: 0.15), value: ratio)
                         }

@@ -56,6 +56,7 @@ enum Snapshots {
             - [ ] 분기 보고서 초안 작성 (↻3)
             - [ ] 세탁소에서 코트 찾기 (↻1)
             - [ ] 운동 30분
+            - [ ] 은행 앱으로 자동이체 변경
             - [x] 우유 사기
             - [x] 엄마한테 전화
 
@@ -69,7 +70,7 @@ enum Snapshots {
         for dark in [false, true] {
             let suffix = dark ? "dark" : "light"
             render(FloatingView(model: app, initiallyCollapsed: false, onSetCollapsed: { _ in }), size: NSSize(width: 320, height: 600), dark: dark, to: out.appendingPathComponent("floating-\(suffix).png"))
-            render(FloatingView(model: app, initiallyCollapsed: true, onSetCollapsed: { _ in }), size: NSSize(width: 320, height: FloatingPanelController.collapsedHeight), dark: dark, to: out.appendingPathComponent("floating-collapsed-\(suffix).png"))
+            render(FloatingView(model: app, initiallyCollapsed: true, onSetCollapsed: { _ in }), size: NSSize(width: 320, height: FloatingPanelController.compactHeight(openCount: app.remainingCount)), dark: dark, to: out.appendingPathComponent("floating-collapsed-\(suffix).png"))
         }
         try? FileManager.default.removeItem(at: folder)
         print("스냅샷 저장: \(out.path)")
