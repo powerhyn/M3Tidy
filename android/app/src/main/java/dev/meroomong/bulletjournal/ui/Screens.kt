@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -27,7 +28,12 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -40,6 +46,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -48,8 +56,11 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.meroomong.bulletjournal.R
 import dev.meroomong.bulletjournal.UiState
 import dev.meroomong.bulletjournal.core.Task
+import java.time.Instant
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -97,7 +108,7 @@ fun TodayScreen(
     onRefresh: () -> Unit,
     onToggle: (Task) -> Unit,
     onAdd: (String) -> Unit,
-    onDisconnect: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     var showDone by rememberSaveable { mutableStateOf(true) }
     val open = state.tasks.filter { !it.done }
@@ -113,7 +124,7 @@ fun TodayScreen(
             contentPadding = PaddingValues(Edge),
             verticalArrangement = Arrangement.spacedBy(RowGap),
         ) {
-            item { Header(state) }
+            item { Header(state, onOpenSettings) }
             item { Spacer(Modifier.size(SectionGap - RowGap)) }
             item { Stats(open.size, done.size, state.inbox.size) }
             item { Spacer(Modifier.size(SectionGap - RowGap)) }
@@ -152,19 +163,12 @@ fun TodayScreen(
                 items(state.inbox) { InboxRow(it) }
             }
 
-            item {
-                Text(
-                    "Dropbox 연결 해제",
-                    color = colors.text3, fontSize = 12.sp,
-                    modifier = Modifier.padding(top = 24.dp).clickable(role = Role.Button, onClick = onDisconnect).padding(vertical = 8.dp),
-                )
-            }
         }
     }
 }
 
 @Composable
-private fun Header(state: UiState) {
+private fun Header(state: UiState, onOpenSettings: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         AppBadge(32)
         Column(Modifier.weight(1f)) {
@@ -174,9 +178,10 @@ private fun Header(state: UiState) {
                 else -> "정리 전"
             }
             Text(title, color = colors.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text(state.date?.format(dateFormat) ?: "", color = colors.text2, fontSize = 12.sp)
+            state.date?.let { Text(it.format(dateFormat), color = colors.text2, fontSize = 12.sp) }
         }
         SyncStatus(state)
+        IconButton(R.drawable.ic_settings, "설정", onOpenSettings)
     }
     if (state.date != null && !state.isToday) {
         Text(
@@ -328,5 +333,130 @@ private fun PrimaryButton(text: String, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Text(text, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun IconButton(icon: Int, label: String, onClick: () -> Unit) {
+    Box(
+        Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(painterResource(icon), contentDescription = label, tint = colors.text2, modifier = Modifier.size(22.dp))
+    }
+}
+
+// MARK: - 설정 화면
+
+private val syncedFormat = DateTimeFormatter.ofPattern("M월 d일 a h:mm", Locale.KOREAN)
+
+@Composable
+fun SettingsScreen(
+    state: UiState,
+    onBack: () -> Unit,
+    onSyncNow: () -> Unit,
+    onDisconnect: () -> Unit,
+) {
+    var confirming by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    val version = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"
+
+    Column(
+        Modifier.fillMaxSize().background(colors.background).windowInsetsPadding(WindowInsets.safeDrawing)
+            .verticalScroll(rememberScrollState()).padding(Edge),
+        verticalArrangement = Arrangement.spacedBy(SectionGap),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            IconButton(R.drawable.ic_back, "뒤로", onBack)
+            Text("설정", color = colors.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        }
+
+        SectionTitle("Dropbox")
+        Card {
+            InfoRow("상태", if (state.problem != null) "문제 있음" else "연결됨", if (state.problem != null) colors.warning else colors.success)
+            Divider()
+            InfoRow("폴더", "Apps/M3BulletJournal/할일")
+            Divider()
+            InfoRow(
+                "마지막 동기화",
+                state.syncedAt?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(syncedFormat) } ?: "아직 없음",
+            )
+            if (state.pendingCount > 0) {
+                Divider()
+                InfoRow("보낼 것", "${state.pendingCount}개", colors.warning)
+            }
+            if (state.problem != null) {
+                Divider()
+                Text(state.problem, color = colors.warning, fontSize = 13.sp, modifier = Modifier.padding(vertical = 10.dp))
+            }
+            Divider()
+            ActionRow(if (state.syncing) "동기화 중…" else "지금 동기화", colors.accent, enabled = !state.syncing, onClick = onSyncNow)
+        }
+
+        SectionTitle("앱 정보")
+        Card { InfoRow("버전", version) }
+
+        Spacer(Modifier.size(24.dp))
+        Card { ActionRow("Dropbox 연결 해제", colors.accent) { confirming = true } }
+        Text(
+            "이 폰에서만 연결을 끊어요. Dropbox의 파일과 맥 앱은 그대로예요.",
+            color = colors.text3, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp),
+        )
+    }
+
+    if (confirming) {
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            containerColor = colors.card,
+            title = { Text("Dropbox 연결을 해제할까요?", color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold) },
+            text = {
+                val lost = if (state.pendingCount > 0) "\n\n아직 보내지 못한 ${state.pendingCount}개는 사라져요." else ""
+                Text(
+                    "다시 쓰려면 Dropbox에 다시 로그인해야 해요.$lost",
+                    color = if (state.pendingCount > 0) colors.text else colors.text2, fontSize = 14.sp, lineHeight = 20.sp,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { confirming = false; onDisconnect() }) {
+                    Text("연결 해제", color = colors.accent, fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirming = false }) { Text("취소", color = colors.text2) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(text, color = colors.text2, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 4.dp, top = 4.dp))
+}
+
+@Composable
+private fun Card(content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().clip(Radius).background(colors.card).padding(horizontal = CardPadding)) { content() }
+}
+
+@Composable
+private fun Divider() {
+    Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))
+}
+
+@Composable
+private fun InfoRow(label: String, value: String, valueColor: Color = colors.text) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = colors.text2, fontSize = 15.sp, modifier = Modifier.weight(1f))
+        Text(value, color = valueColor, fontSize = 15.sp)
+    }
+}
+
+@Composable
+private fun ActionRow(text: String, color: Color, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(text, color = if (enabled) color else colors.text3, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }
