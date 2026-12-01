@@ -1,8 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 체크 두 개와 줄 두 개(맥 메뉴 막대 아이콘과 같은 모양), 108dp 중 가운데 66dp 안에 -->
+<!-- 맥 아이콘과 같은 모양: 점(•), 넘김 화살표(»), 위에서 내려오는 책갈피. 그림은 가운데 66dp 안. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round"
-        android:pathData="M36,44 L41,49 L50,40 M58,45 L74,45 M36,64 L41,69 L50,60 M58,65 L74,65" />
+    <path android:pathData="M66.93,0 H76.54 V39.84 l-4.80,-3.84 l-4.80,3.84 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="39.84"
+                android:startColor="#FFEE5A46" android:endColor="#FFD43C27" />
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FF2B2B2E" android:pathData="M31.98,54 a3.5,3.5 0 1,0 7.00,0 a3.5,3.5 0 1,0 -7.00,0" />
+    <path android:strokeColor="#FFD43C27" android:strokeWidth="6.64" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M47.71,42.47 l13.11,11.53 l-13.11,11.53" />
+    <path android:strokeColor="#FFEE5A46" android:strokeAlpha="0.45" android:strokeWidth="6.64" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M61.69,42.47 l13.11,11.53 l-13.11,11.53" />
 </vector>
