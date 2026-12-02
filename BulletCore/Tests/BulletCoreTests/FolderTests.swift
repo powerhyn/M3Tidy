@@ -110,14 +110,16 @@ struct JournalRepositoryTests {
         #expect(try folder.read("2026-12-01.md") == "- [ ] 단축키로 넣은 일\n- [ ] 우유\n")
     }
 
-    @Test func 빈_결과는_날짜_파일을_만들지_않는다() throws {
+    @Test func 빈_결과도_오늘_파일을_빈_채로_만든다() throws {
+        // 폰이 "정리 전"이 아니라 "오늘 · 할 일 없음"으로 보이게 한다.
         let folder = try JournalFolder(root: tempRoot())
         try folder.write("2026-11-28.md", "- [ ] 버릴 일\n")
         let repo = JournalRepository(folder: folder)
         var session = try repo.makeReviewSession(today: today)
         try session.decide(session.candidates[0].id, .drop)
         try repo.commit(try session.makeOutcome())
-        #expect(try folder.read("2026-12-01.md") == nil)
+        #expect(try folder.read("2026-12-01.md") == "")
+        #expect(try repo.lastRecordedDay(before: JournalDate(2026, 12, 2)) == today)
     }
 
     @Test func 받은편지함_항목을_낮에_처리한다() throws {

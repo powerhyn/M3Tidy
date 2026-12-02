@@ -22,8 +22,20 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private func updateIcon() {
         let hasIssue = model.hasIssue
         let pending = model.isReviewPending
-        item.button?.image = Self.icon(alert: hasIssue)
-        item.button?.toolTip = hasIssue ? "불렛저널 · 확인할 문제가 있어요" : (pending ? "불렛저널 · 아침 정리 전" : "불렛저널")
+        let remaining = model.remainingCount
+        guard let button = item.button else { return }
+        button.image = Self.icon(alert: hasIssue)
+        // 남은 할 일이 있으면 아이콘 옆에 개수를 적는다.
+        button.imagePosition = .imageLeading
+        button.attributedTitle = remaining > 0
+            ? NSAttributedString(string: "\(remaining)", attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .medium)])
+            : NSAttributedString()
+        button.toolTip = switch (hasIssue, pending, remaining) {
+        case (true, _, _): "불렛저널 · 확인할 문제가 있어요"
+        case (_, true, _): "불렛저널 · 아침 정리 전"
+        case (_, _, 0): "불렛저널 · 오늘 할 일을 다 했어요"
+        default: "불렛저널 · 남은 할 일 \(remaining)개"
+        }
     }
 
     private static func icon(alert: Bool) -> NSImage {

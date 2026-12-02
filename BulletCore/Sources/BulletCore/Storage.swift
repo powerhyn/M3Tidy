@@ -172,6 +172,11 @@ public struct JournalRepository: Sendable {
 
     public func commit(_ outcome: ReviewOutcome) throws {
         try appendToDay(outcome.date, outcome.addedToday)
+        // 넣은 일이 없어도 오늘 파일은 만든다. 폰이 "정리 전"이 아니라 "오늘"로 알아보게 하려는 것.
+        let todayFile = Self.fileName(for: outcome.date)
+        if try folder.read(todayFile) == nil {
+            try folder.write(todayFile, "")
+        }
 
         if !outcome.removedScheduled.isEmpty || !outcome.addedScheduled.isEmpty {
             var scheduled = try loadScheduled()
