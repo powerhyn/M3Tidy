@@ -24,12 +24,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         let pending = model.isReviewPending
         let remaining = model.remainingCount
         guard let button = item.button else { return }
-        button.image = Self.icon(alert: hasIssue)
-        // 남은 할 일이 있으면 아이콘 옆에 개수를 적는다.
-        button.imagePosition = .imageLeading
-        button.attributedTitle = remaining > 0
-            ? NSAttributedString(string: "\(remaining)", attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .medium)])
-            : NSAttributedString()
+        // 남은 할 일이 있으면 아이콘 옆에 빨간 배지로 개수를 적는다.
+        button.image = Self.icon(alert: hasIssue, count: remaining)
         button.toolTip = switch (hasIssue, pending, remaining) {
         case (true, _, _): "불렛저널 · 확인할 문제가 있어요"
         case (_, true, _): "불렛저널 · 아침 정리 전"
@@ -38,21 +34,48 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         }
     }
 
-    private static func icon(alert: Bool) -> NSImage {
+    /// 앱 강조색(Theme.swift의 accent와 같음). 메뉴 막대가 어두우면 조금 밝은 쪽.
+    private static let badgeColor = NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(srgbRed: 0xD9 / 255, green: 0x45 / 255, blue: 0x2F / 255, alpha: 1)
+            : NSColor(srgbRed: 0xD4 / 255, green: 0x3C / 255, blue: 0x27 / 255, alpha: 1)
+    }
+
+    private static func icon(alert: Bool, count: Int) -> NSImage {
         let base = NSImage(systemSymbolName: "checklist", accessibilityDescription: "불렛저널")!
-        guard alert else {
+        guard alert || count > 0 else {
             base.isTemplate = true
             return base
         }
-        let size = NSSize(width: 20, height: 16)
-        let image = NSImage(size: size, flipped: false) { rect in
-            // 템플릿 아이콘을 메뉴 막대 글자색으로 칠한 뒤 빨간 점을 얹는다.
+
+        let text = NSAttributedString(string: count > 99 ? "99+" : "\(count)", attributes: [
+            .font: NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .bold),
+            .foregroundColor: NSColor.white,
+        ])
+        let iconWidth: CGFloat = alert ? 20 : 16
+        let gap: CGFloat = 4
+        let badgeHeight: CGFloat = 15
+        let badgeWidth = count > 0 ? max(badgeHeight, ceil(text.size().width) + 9) : 0
+        let size = NSSize(width: iconWidth + (count > 0 ? gap + badgeWidth : 0), height: 16)
+
+        let image = NSImage(size: size, flipped: false) { _ in
+            // 템플릿 아이콘을 메뉴 막대 글자색으로 칠한다(그림이 템플릿이 아니어서 직접 칠해야 한다).
             let iconRect = NSRect(x: 0, y: 0, width: 16, height: 16)
             base.draw(in: iconRect)
             NSColor.labelColor.set()
             iconRect.fill(using: .sourceAtop)
-            NSColor.systemRed.setFill()
-            NSBezierPath(ovalIn: NSRect(x: rect.maxX - 7, y: rect.maxY - 7, width: 7, height: 7)).fill()
+
+            if alert {
+                NSColor.systemRed.setFill()
+                NSBezierPath(ovalIn: NSRect(x: iconWidth - 7, y: 9, width: 7, height: 7)).fill()
+            }
+            if count > 0 {
+                let badge = NSRect(x: iconWidth + gap, y: (16 - badgeHeight) / 2, width: badgeWidth, height: badgeHeight)
+                badgeColor.setFill()
+                NSBezierPath(roundedRect: badge, xRadius: badgeHeight / 2, yRadius: badgeHeight / 2).fill()
+                let textSize = text.size()
+                text.draw(at: NSPoint(x: badge.midX - textSize.width / 2, y: badge.midY - textSize.height / 2))
+            }
             return true
         }
         image.isTemplate = false
