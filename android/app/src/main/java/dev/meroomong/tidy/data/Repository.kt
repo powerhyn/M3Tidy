@@ -16,7 +16,7 @@ import kotlinx.coroutines.withContext
 
 object DropboxConfig {
     /** 맥 앱과 같은 App key. PKCE 방식이라 비밀값이 아니다. */
-    const val APP_KEY = "7yt2h5chcu7ss1w"
+    const val APP_KEY = "brzwqh5uc4d94n8"
     val SCOPES = listOf("files.metadata.read", "files.content.read", "files.content.write")
     val requestConfig: DbxRequestConfig = DbxRequestConfig.newBuilder("Tidy-Android/0.1").build()
 }

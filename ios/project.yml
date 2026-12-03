@@ -34,7 +34,7 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: dev.meroomong.M3Tidy.ios.dropbox
             CFBundleURLSchemes:
-              - db-7yt2h5chcu7ss1w
+              - db-brzwqh5uc4d94n8
     settings:
       base:
         PRODUCT_NAME: M3Tidy

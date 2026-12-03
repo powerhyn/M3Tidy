@@ -7,7 +7,7 @@ import Security
 
 enum DropboxConfig {
     /// Dropbox 개발자 콘솔의 App key. PKCE 방식이라 비밀값이 아니다(App secret은 쓰지 않는다).
-    static let appKey = "7yt2h5chcu7ss1w"
+    static let appKey = "brzwqh5uc4d94n8"
     static let redirectPort: UInt16 = 53682
     static let redirectPath = "/dropbox-auth"
     static var redirectURI: String { "http://localhost:\(redirectPort)\(redirectPath)" }

@@ -127,7 +127,7 @@
 
 - 안드로이드 앱과 같은 역할(오늘 목록·체크, 받은편지함 추가 + 마감 날짜, 설정). 아침 정리는 맥에서만.
 - TidyCore를 그대로 쓰고, Dropbox `할일` 폴더를 폰에 통째로 동기화한다(SyncEngine).
-- 로그인: ASWebAuthenticationSession + PKCE, redirect `db-7yt2h5chcu7ss1w://2/token`.
+- 로그인: ASWebAuthenticationSession + PKCE, redirect `db-brzwqh5uc4d94n8://2/token`.
 - 위치: 저장소의 `ios/` (xcodegen), 시뮬레이터 빌드 `scripts/ios-build.sh`.
 
 ## 6. 구현 순서

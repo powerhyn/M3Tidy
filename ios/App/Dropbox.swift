@@ -7,7 +7,7 @@ import SwiftUI
 
 enum DropboxConfig {
     /// 맥·안드로이드와 같은 App key. PKCE 방식이라 비밀값이 아니다.
-    static let appKey = "7yt2h5chcu7ss1w"
+    static let appKey = "brzwqh5uc4d94n8"
     /// Dropbox 공식 모바일 SDK와 같은 방식의 리다이렉트(Info.plist의 URL 스킴).
     static let callbackScheme = "db-\(appKey)"
     static var redirectURI: String { "\(callbackScheme)://2/token" }
