@@ -123,10 +123,10 @@ enum DropboxAuth {
     }
 
     private static func randomString(_ length: Int) -> String {
+        // SystemRandomNumberGenerator는 운영체제의 암호학적 난수를 쓰고, 실패 없이 고르게 뽑는다.
         let chars = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
-        var bytes = [UInt8](repeating: 0, count: length)
-        _ = SecRandomCopyBytes(kSecRandomDefault, length, &bytes)
-        return String(bytes.map { chars[Int($0) % chars.count] })
+        var rng = SystemRandomNumberGenerator()
+        return String((0..<length).map { _ in chars.randomElement(using: &rng)! })
     }
 }
 
