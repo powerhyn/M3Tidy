@@ -7,6 +7,7 @@ import com.dropbox.core.v2.DbxClientV2
 import dev.meroomong.bulletjournal.core.Inbox
 import dev.meroomong.bulletjournal.core.JournalDay
 import dev.meroomong.bulletjournal.core.PendingOp
+import dev.meroomong.bulletjournal.core.SharedSettings
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -36,6 +37,8 @@ data class Snapshot(
  */
 class Repository(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("bullet", Context.MODE_PRIVATE)
+    /** 연결을 끊어도 남기는 이 기기만의 설정(언어). */
+    private val devicePrefs = context.applicationContext.getSharedPreferences("bullet-device", Context.MODE_PRIVATE)
     private val mutex = Mutex()
 
     // MARK: 연결
@@ -55,6 +58,22 @@ class Repository(context: Context) {
     fun disconnect() {
         prefs.edit().clear().apply()
     }
+
+    // MARK: 설정
+
+    /** 언어 코드(ko·en·zh·ja). 기기마다 따로. */
+    var languageCode: String?
+        get() = devicePrefs.getString(KEY_LANGUAGE, null)
+        set(value) {
+            devicePrefs.edit().putString(KEY_LANGUAGE, value).apply()
+        }
+
+    /** 하루 시작 시각. 원본은 Dropbox의 `설정.md`(맥과 함께 씀), 여기는 마지막으로 받은 값. */
+    var startHour: Int
+        get() = prefs.getInt(KEY_START_HOUR, SharedSettings.DEFAULT_DAY_START_HOUR)
+        set(value) {
+            prefs.edit().putInt(KEY_START_HOUR, value).apply()
+        }
 
     // MARK: 대기열
 
@@ -100,7 +119,11 @@ class Repository(context: Context) {
 
             flush(store)
 
-            val today = JournalDay.today()
+            // 하루 시작 시각: 아직 못 보낸 변경이 있으면 그 값을, 없으면 Dropbox 값을 따른다.
+            val remoteHour = SharedSettings.parse(store.download(SharedSettings.FILE_NAME)?.text.orEmpty()).dayStartHour
+            startHour = pending.filterIsInstance<PendingOp.SetStartHour>().lastOrNull()?.hour ?: remoteHour
+
+            val today = JournalDay.today(startHour = startHour)
             val names = store.listNames()
             val date = JournalDay.pickDisplay(names, today)
             val dayText = date?.let { store.download(JournalDay.fileName(it))?.text }.orEmpty()
@@ -146,6 +169,8 @@ class Repository(context: Context) {
         const val KEY_DAY = "dayText"
         const val KEY_INBOX = "inboxText"
         const val KEY_SYNCED = "syncedAt"
+        const val KEY_START_HOUR = "startHour"
+        const val KEY_LANGUAGE = "language"
         const val MAX_RETRIES = 3
     }
 }

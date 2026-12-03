@@ -9,6 +9,7 @@ import com.dropbox.core.NetworkIOException
 import com.dropbox.core.android.Auth
 import dev.meroomong.bulletjournal.core.DayFile
 import dev.meroomong.bulletjournal.core.Inbox
+import dev.meroomong.bulletjournal.core.InboxEntry
 import dev.meroomong.bulletjournal.core.JournalDay
 import dev.meroomong.bulletjournal.core.PendingOp
 import dev.meroomong.bulletjournal.core.Task
@@ -16,6 +17,8 @@ import dev.meroomong.bulletjournal.data.DropboxConfig
 import dev.meroomong.bulletjournal.data.DropboxStore
 import dev.meroomong.bulletjournal.data.Repository
 import dev.meroomong.bulletjournal.data.Snapshot
+import dev.meroomong.bulletjournal.ui.Language
+import dev.meroomong.bulletjournal.ui.Problem
 import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,13 +30,17 @@ data class UiState(
     val date: LocalDate? = null,
     val isToday: Boolean = false,
     val tasks: List<Task> = emptyList(),
-    val inbox: List<String> = emptyList(),
+    val inbox: List<InboxEntry> = emptyList(),
     val syncing: Boolean = false,
     val pendingCount: Int = 0,
     val syncedAt: Long? = null,
     /** 오프라인·오류 안내. */
-    val problem: String? = null,
+    val problem: Problem? = null,
     val loadedOnce: Boolean = false,
+    /** 하루 시작 시각(맥과 함께 씀)과 그 기준의 오늘. 마감 표시의 기준일. */
+    val startHour: Int = 6,
+    val today: LocalDate = LocalDate.now(),
+    val language: Language = Language.KO,
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -46,9 +53,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         show(repo.snapshot, syncedOk = null)
     }
 
-    private fun show(snapshot: Snapshot, syncedOk: Boolean?, problem: String? = null) {
+    private fun show(snapshot: Snapshot, syncedOk: Boolean?, problem: Problem? = null) {
         _state.update {
             it.copy(
+                startHour = repo.startHour,
+                today = JournalDay.today(startHour = repo.startHour),
+                language = Language.fromCode(repo.languageCode),
                 connected = repo.isConnected,
                 date = snapshot.date,
                 isToday = snapshot.isToday,
@@ -81,7 +91,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun disconnect() {
         repo.disconnect()
-        _state.value = UiState()
+        _state.value = UiState(language = Language.fromCode(repo.languageCode))
+    }
+
+    // MARK: 설정
+
+    fun setLanguage(language: Language) {
+        repo.languageCode = language.code
+        _state.update { it.copy(language = language) }
+    }
+
+    /** 하루 시작 시각을 바꾼다. 먼저 폰에 반영하고 `설정.md`로 보낸다. */
+    fun setStartHour(hour: Int) {
+        if (hour !in 0..23 || hour == repo.startHour) return
+        repo.startHour = hour
+        repo.enqueue(PendingOp.SetStartHour(hour))
+        show(repo.snapshot, syncedOk = null)
+        refresh()
     }
 
     // MARK: 동기화
@@ -100,11 +126,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun describe(e: Exception): String = when (e) {
-        is NetworkIOException -> "오프라인이에요. 연결되면 보낼게요."
-        is InvalidAccessTokenException, is Repository.NotConnected -> "Dropbox 연결이 끊겼어요. 다시 연결해 주세요."
-        is DropboxStore.Conflict -> "맥과 동시에 고쳐서 잠시 뒤 다시 시도할게요."
-        else -> "동기화 문제: ${e.message ?: e.javaClass.simpleName}"
+    private fun describe(e: Exception): Problem = when (e) {
+        is NetworkIOException -> Problem.Offline
+        is InvalidAccessTokenException, is Repository.NotConnected -> Problem.AuthLost
+        is DropboxStore.Conflict -> Problem.Conflict
+        else -> Problem.Other(e.message ?: e.javaClass.simpleName)
     }
 
     // MARK: 체크·추가 (먼저 화면에 반영하고 대기열로 보낸다)
@@ -119,10 +145,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         refresh()
     }
 
-    fun add(text: String) {
+    fun add(text: String, due: LocalDate?) {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return
-        val op = PendingOp.Add(trimmed)
+        val op = PendingOp.Add(trimmed, due)
         val snapshot = repo.snapshot
         repo.snapshot = snapshot.copy(inboxText = op.applyTo(snapshot.inboxText))
         repo.enqueue(op)

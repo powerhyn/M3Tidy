@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.widget.Toast
 import dev.meroomong.bulletjournal.core.PendingOp
 import dev.meroomong.bulletjournal.data.Repository
+import dev.meroomong.bulletjournal.ui.Language
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -30,15 +31,16 @@ class ShareActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val app = application as BulletApp
+        val strings = Language.fromCode(app.repository.languageCode).strings
         val text = if (intent?.action == Intent.ACTION_SEND) intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty() else ""
         val items = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
 
         when {
-            items.isEmpty() -> Toast.makeText(this, "추가할 글이 없어요", Toast.LENGTH_SHORT).show()
-            !app.repository.isConnected -> Toast.makeText(this, "먼저 불렛저널 앱에서 Dropbox를 연결해 주세요", Toast.LENGTH_LONG).show()
+            items.isEmpty() -> Toast.makeText(this, strings.shareEmpty, Toast.LENGTH_SHORT).show()
+            !app.repository.isConnected -> Toast.makeText(this, strings.shareNotConnected, Toast.LENGTH_LONG).show()
             else -> {
                 items.forEach { app.repository.enqueue(PendingOp.Add(it)) }
-                Toast.makeText(this, "받은편지함에 ${items.size}개 추가했어요", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, strings.shareAdded(items.size), Toast.LENGTH_SHORT).show()
                 app.backgroundScope.launch { runCatching { app.repository.sync() } }
             }
         }

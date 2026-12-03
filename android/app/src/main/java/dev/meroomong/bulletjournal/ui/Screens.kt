@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -31,12 +32,19 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -46,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -57,12 +66,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.meroomong.bulletjournal.R
+import android.content.res.Configuration
 import dev.meroomong.bulletjournal.UiState
+import dev.meroomong.bulletjournal.core.InboxEntry
 import dev.meroomong.bulletjournal.core.Task
+import dev.meroomong.bulletjournal.core.TaskOrdering
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import java.time.ZoneOffset
 
 // 간격 기준(맥과 같음): 가장자리 16, 묶음 사이 12, 줄 사이 6, 카드 안쪽 12.
 private val Edge = 16.dp
@@ -70,14 +82,15 @@ private val SectionGap = 12.dp
 private val RowGap = 6.dp
 private val CardPadding = 12.dp
 private val Radius = RoundedCornerShape(10.dp)
-private val dateFormat = DateTimeFormatter.ofPattern("M월 d일 (E)", Locale.KOREAN)
 
 private val colors @Composable get() = LocalBulletColors.current
+private val strings @Composable get() = LocalStrings.current
 
 // MARK: - 연결 화면
 
 @Composable
-fun ConnectScreen(onConnect: () -> Unit) {
+fun ConnectScreen(language: Language, onConnect: () -> Unit, onSetLanguage: (Language) -> Unit) {
+    var choosingLanguage by rememberSaveable { mutableStateOf(false) }
     Box(
         Modifier.fillMaxSize().background(colors.background).windowInsetsPadding(WindowInsets.safeDrawing).padding(Edge),
         contentAlignment = Alignment.Center,
@@ -88,14 +101,19 @@ fun ConnectScreen(onConnect: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(SectionGap),
         ) {
             AppBadge(48)
-            Text("불렛저널", color = colors.text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Text(
-                "Dropbox에 연결하면 맥과 같은 오늘 목록을 보고, 체크하고, 받은편지함에 할 일을 넣을 수 있어요.",
-                color = colors.text2, fontSize = 14.sp, lineHeight = 20.sp,
-            )
+            Text(strings.appName, color = colors.text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(strings.connectIntro, color = colors.text2, fontSize = 14.sp, lineHeight = 20.sp)
             Spacer(Modifier.size(4.dp))
-            PrimaryButton("Dropbox 연결", onConnect)
+            PrimaryButton(strings.connectButton, onConnect)
+            Text(
+                "${strings.language} · ${language.nativeName}",
+                color = colors.text2, fontSize = 13.sp,
+                modifier = Modifier.clip(Radius).clickable(role = Role.Button) { choosingLanguage = true }.padding(8.dp),
+            )
         }
+    }
+    if (choosingLanguage) {
+        LanguageDialog(language, onDismiss = { choosingLanguage = false }) { choosingLanguage = false; onSetLanguage(it) }
     }
 }
 
@@ -107,12 +125,14 @@ fun TodayScreen(
     state: UiState,
     onRefresh: () -> Unit,
     onToggle: (Task) -> Unit,
-    onAdd: (String) -> Unit,
+    onAdd: (String, LocalDate?) -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     var showDone by rememberSaveable { mutableStateOf(true) }
-    val open = state.tasks.filter { !it.done }
+    // 마감 없는 일(ASAP)이 먼저 적은 순서대로, 그다음 마감이 가까운 순. 완료는 파일 순서.
+    val open = TaskOrdering.sorted(state.tasks.filter { !it.done }) { it.due }
     val done = state.tasks.filter { it.done }
+    val inbox = TaskOrdering.sorted(state.inbox) { it.due }
 
     PullToRefreshBox(
         isRefreshing = state.syncing,
@@ -128,39 +148,39 @@ fun TodayScreen(
             item { Spacer(Modifier.size(SectionGap - RowGap)) }
             item { Stats(open.size, done.size, state.inbox.size) }
             item { Spacer(Modifier.size(SectionGap - RowGap)) }
-            item { AddField(onAdd) }
+            item { AddField(state.today, onAdd) }
             item { Spacer(Modifier.size(SectionGap - RowGap)) }
 
             when {
-                state.date == null && state.loadedOnce -> item {
-                    Note("아직 날짜 파일이 없어요. 맥에서 아침 정리를 하면 생겨요.")
-                }
-                state.date == null -> item { Note("불러오는 중이에요…") }
-                state.tasks.isEmpty() -> item { Note("할 일이 없어요.") }
-                open.isEmpty() -> item { Note("모두 끝냈어요!", colors.success) }
+                state.date == null && state.loadedOnce -> item { Note(strings.noDateFile) }
+                state.date == null -> item { Note(strings.loading) }
+                state.tasks.isEmpty() -> item { Note(strings.noTasks) }
+                open.isEmpty() -> item { Note(strings.allDone, colors.success) }
             }
 
-            items(open, key = { "o-" + it.text + it.carry }) { TaskRow(it, onToggle) }
+            itemsIndexed(open, key = { i, t -> "o-$i-${t.text}-${t.carry}-${t.due}" }) { _, t -> TaskRow(t, state.today, onToggle) }
 
             if (done.isNotEmpty()) {
                 item {
                     Text(
-                        "완료됨 ${done.size} " + if (showDone) "▾" else "▸",
+                        strings.doneHeader(done.size) + " " + if (showDone) "▾" else "▸",
                         color = colors.text2, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.fillMaxWidth().clickable { showDone = !showDone }.padding(top = SectionGap - RowGap, bottom = 2.dp),
                     )
                 }
-                if (showDone) items(done, key = { "d-" + it.text + it.carry }) { TaskRow(it, onToggle) }
+                if (showDone) {
+                    itemsIndexed(done, key = { i, t -> "d-$i-${t.text}-${t.carry}-${t.due}" }) { _, t -> TaskRow(t, state.today, onToggle) }
+                }
             }
 
-            if (state.inbox.isNotEmpty()) {
+            if (inbox.isNotEmpty()) {
                 item {
                     Column(Modifier.padding(top = SectionGap - RowGap, bottom = 2.dp)) {
-                        Text("받은편지함 ${state.inbox.size}", color = colors.inbox, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        Text("맥의 아침 정리 때 처리돼요", color = colors.text2, fontSize = 12.sp)
+                        Text(strings.inboxHeader(inbox.size), color = colors.inbox, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(strings.inboxNote, color = colors.text2, fontSize = 12.sp)
                     }
                 }
-                items(state.inbox) { InboxRow(it) }
+                items(inbox) { InboxRow(it, state.today) }
             }
 
         }
@@ -173,19 +193,19 @@ private fun Header(state: UiState, onOpenSettings: () -> Unit) {
         AppBadge(32)
         Column(Modifier.weight(1f)) {
             val title = when {
-                state.date == null -> "할 일"
-                state.isToday -> "오늘"
-                else -> "정리 전"
+                state.date == null -> strings.titleTasks
+                state.isToday -> strings.titleToday
+                else -> strings.titleBeforeReview
             }
             Text(title, color = colors.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            state.date?.let { Text(it.format(dateFormat), color = colors.text2, fontSize = 12.sp) }
+            state.date?.let { Text(it.format(strings.dateFormat), color = colors.text2, fontSize = 12.sp) }
         }
         SyncStatus(state)
-        IconButton(R.drawable.ic_settings, "설정", onOpenSettings)
+        IconButton(R.drawable.ic_settings, strings.settings, onOpenSettings)
     }
     if (state.date != null && !state.isToday) {
         Text(
-            "맥에서 아직 오늘 아침 정리를 안 했어요. 마지막 목록을 보여 줘요.",
+            strings.notReviewed,
             color = colors.warning, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp),
         )
     }
@@ -194,10 +214,10 @@ private fun Header(state: UiState, onOpenSettings: () -> Unit) {
 @Composable
 private fun SyncStatus(state: UiState) {
     val (text, color) = when {
-        state.syncing -> "동기화 중…" to colors.text2
-        state.problem != null -> state.problem to colors.warning
-        state.pendingCount > 0 -> "보낼 것 ${state.pendingCount}개" to colors.warning
-        state.syncedAt != null -> "동기화됨" to colors.text3
+        state.syncing -> strings.syncing to colors.text2
+        state.problem != null -> strings.problem(state.problem) to colors.warning
+        state.pendingCount > 0 -> strings.pending(state.pendingCount) to colors.warning
+        state.syncedAt != null -> strings.synced to colors.text3
         else -> "" to colors.text3
     }
     Text(text, color = color, fontSize = 11.sp, maxLines = 2, modifier = Modifier.widthIn(max = 170.dp))
@@ -206,9 +226,9 @@ private fun SyncStatus(state: UiState) {
 @Composable
 private fun Stats(open: Int, done: Int, inbox: Int) {
     Row(Modifier.fillMaxWidth().clip(Radius).background(colors.card).padding(vertical = CardPadding)) {
-        Stat("$open", "남음", colors.accent, Modifier.weight(1f))
-        Stat("$done", "완료", colors.success, Modifier.weight(1f))
-        Stat("$inbox", "받은편지함", if (inbox > 0) colors.inbox else colors.text3, Modifier.weight(1f))
+        Stat("$open", strings.statOpen, colors.accent, Modifier.weight(1f))
+        Stat("$done", strings.statDone, colors.success, Modifier.weight(1f))
+        Stat("$inbox", strings.statInbox, if (inbox > 0) colors.inbox else colors.text3, Modifier.weight(1f))
     }
 }
 
@@ -221,11 +241,16 @@ private fun Stat(value: String, label: String, color: Color, modifier: Modifier)
 }
 
 @Composable
-private fun AddField(onAdd: (String) -> Unit) {
+private fun AddField(today: LocalDate, onAdd: (String, LocalDate?) -> Unit) {
     val field = rememberTextFieldState()
+    var due by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    var picking by rememberSaveable { mutableStateOf(false) }
     val submit = {
-        onAdd(field.text.toString())
-        field.clearText()
+        if (field.text.isNotBlank()) {
+            onAdd(field.text.toString(), due)
+            field.clearText()
+            due = null
+        }
     }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(Radius).background(colors.card).padding(horizontal = CardPadding),
@@ -243,22 +268,105 @@ private fun AddField(onAdd: (String) -> Unit) {
             modifier = Modifier.weight(1f),
             decorator = { inner ->
                 Box {
-                    if (field.text.isEmpty()) Text("받은편지함에 할 일 추가", color = colors.text3, fontSize = 16.sp)
+                    if (field.text.isEmpty()) Text(strings.addPlaceholder, color = colors.text3, fontSize = 16.sp)
                     inner()
                 }
             },
         )
+        DueButton(due, today) { picking = true }
         if (field.text.isNotBlank()) {
             Text(
-                "추가", color = colors.accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                strings.addButton, color = colors.accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clickable(role = Role.Button, onClick = submit).padding(8.dp),
+            )
+        }
+    }
+    if (picking) {
+        DuePickerDialog(due, today, onDismiss = { picking = false }) { picked ->
+            picking = false
+            due = picked
+        }
+    }
+}
+
+/** 추가 입력칸의 마감 칩. 기본은 ASAP, 고르면 그 날짜(오늘·내일·D-N). */
+@Composable
+private fun DueButton(due: LocalDate?, today: LocalDate, onClick: () -> Unit) {
+    val label = due?.let { strings.dueLabel(it, today).first } ?: strings.dueAsap
+    Text(
+        "📅 $label",
+        color = if (due != null) colors.accent else colors.text2,
+        fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+        modifier = Modifier.clip(CircleShape).background(if (due != null) colors.accentSoft else colors.chipBg)
+            .clickable(role = Role.Button, onClickLabel = strings.dueTitle, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+    )
+}
+
+/** 마감 날짜 고르기. 오늘 이전은 고를 수 없고, "마감 없음(ASAP)"으로 지울 수 있다. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DuePickerDialog(current: LocalDate?, today: LocalDate, onDismiss: () -> Unit, onPick: (LocalDate?) -> Unit) {
+    val todayMillis = today.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    val pickerState = rememberDatePickerState(
+        initialSelectedDateMillis = current?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
+        initialDisplayedMonthMillis = (current ?: today).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis >= todayMillis
+            override fun isSelectableYear(year: Int) = year >= today.year
+        },
+    )
+    // 달력의 월·요일 이름도 앱에서 고른 언어로.
+    val config = Configuration(LocalConfiguration.current).apply { setLocale(strings.locale) }
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                enabled = pickerState.selectedDateMillis != null,
+                onClick = {
+                    pickerState.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
+                },
+            ) { Text(strings.ok, fontWeight = FontWeight.SemiBold) }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = { onPick(null) }) { Text(strings.dueNone, color = colors.text2) }
+                TextButton(onClick = onDismiss) { Text(strings.cancel, color = colors.text2) }
+            }
+        },
+        colors = DatePickerDefaults.colors(containerColor = colors.card),
+    ) {
+        CompositionLocalProvider(LocalConfiguration provides config) {
+            DatePicker(
+                state = pickerState,
+                title = null,
+                headline = null,
+                showModeToggle = false,
+                colors = DatePickerDefaults.colors(containerColor = colors.card),
             )
         }
     }
 }
 
+/** 할 일·받은편지함 줄의 마감 칩: 오늘·내일·D-N, 지났으면 빨간색 "N일 지남". */
 @Composable
-private fun TaskRow(task: Task, onToggle: (Task) -> Unit) {
+private fun DueChip(due: LocalDate, today: LocalDate, dimmed: Boolean = false) {
+    val (label, late) = strings.dueLabel(due, today)
+    val red = late && !dimmed
+    Text(
+        label,
+        color = when {
+            red -> Color.White
+            dimmed -> colors.text3
+            else -> colors.text2
+        },
+        fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+        modifier = Modifier.clip(CircleShape).background(if (red) colors.accent else colors.chipBg).padding(horizontal = 8.dp, vertical = 2.dp),
+    )
+}
+
+@Composable
+private fun TaskRow(task: Task, today: LocalDate, onToggle: (Task) -> Unit) {
     val red = task.overMigrated && !task.done
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(Radius).background(colors.card)
@@ -279,6 +387,7 @@ private fun TaskRow(task: Task, onToggle: (Task) -> Unit) {
             textDecoration = if (task.done) TextDecoration.LineThrough else null,
             modifier = Modifier.weight(1f),
         )
+        task.due?.let { DueChip(it, today, dimmed = task.done) }
         if (task.carry > 0) {
             Text(
                 "↻${task.carry}",
@@ -291,14 +400,15 @@ private fun TaskRow(task: Task, onToggle: (Task) -> Unit) {
 }
 
 @Composable
-private fun InboxRow(text: String) {
+private fun InboxRow(entry: InboxEntry, today: LocalDate) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(Radius).background(colors.card).padding(horizontal = CardPadding, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         CheckCircle(false, colors.inbox, size = 18)
-        Text(text, color = colors.text, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(entry.text, color = colors.text, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        entry.due?.let { DueChip(it, today) }
     }
 }
 
@@ -348,16 +458,18 @@ private fun IconButton(icon: Int, label: String, onClick: () -> Unit) {
 
 // MARK: - 설정 화면
 
-private val syncedFormat = DateTimeFormatter.ofPattern("M월 d일 a h:mm", Locale.KOREAN)
-
 @Composable
 fun SettingsScreen(
     state: UiState,
     onBack: () -> Unit,
     onSyncNow: () -> Unit,
     onDisconnect: () -> Unit,
+    onSetStartHour: (Int) -> Unit,
+    onSetLanguage: (Language) -> Unit,
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
+    var choosingHour by rememberSaveable { mutableStateOf(false) }
+    var choosingLanguage by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val version = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"
 
@@ -367,39 +479,51 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(SectionGap),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            IconButton(R.drawable.ic_back, "뒤로", onBack)
-            Text("설정", color = colors.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            IconButton(R.drawable.ic_back, strings.back, onBack)
+            Text(strings.settings, color = colors.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
+
+        SectionTitle(strings.general)
+        Card {
+            InfoRow(strings.dayStart, strings.hour(state.startHour), colors.accent) { choosingHour = true }
+            Divider()
+            InfoRow(strings.language, state.language.nativeName, colors.accent) { choosingLanguage = true }
+        }
+        Text(strings.dayStartNote, color = colors.text3, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
 
         SectionTitle("Dropbox")
         Card {
-            InfoRow("상태", if (state.problem != null) "문제 있음" else "연결됨", if (state.problem != null) colors.warning else colors.success)
+            InfoRow(
+                strings.status,
+                if (state.problem != null) strings.statusProblem else strings.statusConnected,
+                if (state.problem != null) colors.warning else colors.success,
+            )
             Divider()
-            InfoRow("폴더", "Apps/M3BulletJournal/할일")
+            InfoRow(strings.folder, "Apps/M3BulletJournal/할일")
             Divider()
             InfoRow(
-                "마지막 동기화",
-                state.syncedAt?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(syncedFormat) } ?: "아직 없음",
+                strings.lastSync,
+                state.syncedAt?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(strings.syncedFormat) } ?: strings.notYet,
             )
             if (state.pendingCount > 0) {
                 Divider()
-                InfoRow("보낼 것", "${state.pendingCount}개", colors.warning)
+                InfoRow(strings.toSend, strings.count(state.pendingCount), colors.warning)
             }
             if (state.problem != null) {
                 Divider()
-                Text(state.problem, color = colors.warning, fontSize = 13.sp, modifier = Modifier.padding(vertical = 10.dp))
+                Text(strings.problem(state.problem), color = colors.warning, fontSize = 13.sp, modifier = Modifier.padding(vertical = 10.dp))
             }
             Divider()
-            ActionRow(if (state.syncing) "동기화 중…" else "지금 동기화", colors.accent, enabled = !state.syncing, onClick = onSyncNow)
+            ActionRow(if (state.syncing) strings.syncing else strings.syncNow, colors.accent, enabled = !state.syncing, onClick = onSyncNow)
         }
 
-        SectionTitle("앱 정보")
-        Card { InfoRow("버전", version) }
+        SectionTitle(strings.about)
+        Card { InfoRow(strings.version, version) }
 
         Spacer(Modifier.size(24.dp))
-        Card { ActionRow("Dropbox 연결 해제", colors.accent) { confirming = true } }
+        Card { ActionRow(strings.disconnect, colors.accent) { confirming = true } }
         Text(
-            "이 폰에서만 연결을 끊어요. Dropbox의 파일과 맥 앱은 그대로예요.",
+            strings.disconnectNote,
             color = colors.text3, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp),
         )
     }
@@ -408,24 +532,93 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { confirming = false },
             containerColor = colors.card,
-            title = { Text("Dropbox 연결을 해제할까요?", color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold) },
+            title = { Text(strings.disconnectTitle, color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold) },
             text = {
-                val lost = if (state.pendingCount > 0) "\n\n아직 보내지 못한 ${state.pendingCount}개는 사라져요." else ""
+                val lost = if (state.pendingCount > 0) "\n\n" + strings.disconnectLost(state.pendingCount) else ""
                 Text(
-                    "다시 쓰려면 Dropbox에 다시 로그인해야 해요.$lost",
+                    strings.disconnectBody + lost,
                     color = if (state.pendingCount > 0) colors.text else colors.text2, fontSize = 14.sp, lineHeight = 20.sp,
                 )
             },
             confirmButton = {
                 TextButton(onClick = { confirming = false; onDisconnect() }) {
-                    Text("연결 해제", color = colors.accent, fontWeight = FontWeight.SemiBold)
+                    Text(strings.disconnectConfirm, color = colors.accent, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirming = false }) { Text("취소", color = colors.text2) }
+                TextButton(onClick = { confirming = false }) { Text(strings.cancel, color = colors.text2) }
             },
         )
     }
+
+    if (choosingHour) {
+        val s = strings
+        ChoiceDialog(
+            title = strings.dayStart,
+            note = strings.dayStartNote,
+            options = (0..23).toList(),
+            selected = state.startHour,
+            label = { s.hour(it) },
+            onDismiss = { choosingHour = false },
+        ) { choosingHour = false; onSetStartHour(it) }
+    }
+    if (choosingLanguage) {
+        LanguageDialog(state.language, onDismiss = { choosingLanguage = false }) { choosingLanguage = false; onSetLanguage(it) }
+    }
+}
+
+@Composable
+private fun LanguageDialog(current: Language, onDismiss: () -> Unit, onPick: (Language) -> Unit) {
+    ChoiceDialog(
+        title = strings.language,
+        note = null,
+        options = Language.entries,
+        selected = current,
+        label = { it.nativeName },
+        onDismiss = onDismiss,
+        onPick = onPick,
+    )
+}
+
+/** 목록에서 하나 고르는 창(하루 시작 시각, 언어). */
+@Composable
+private fun <T> ChoiceDialog(
+    title: String,
+    note: String?,
+    options: List<T>,
+    selected: T,
+    label: (T) -> String,
+    onDismiss: () -> Unit,
+    onPick: (T) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.card,
+        title = { Text(title, color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold) },
+        text = {
+            Column {
+                note?.let { Text(it, color = colors.text2, fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp)) }
+                LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                    items(options) { option ->
+                        val on = option == selected
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(Radius)
+                                .clickable(role = Role.RadioButton) { onPick(option) }
+                                .padding(horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            CheckCircle(on, if (on) colors.accent else colors.text3, size = 18)
+                            Text(label(option), color = if (on) colors.accent else colors.text, fontSize = 15.sp,
+                                fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel, color = colors.text2) } },
+    )
 }
 
 @Composable
@@ -444,8 +637,11 @@ private fun Divider() {
 }
 
 @Composable
-private fun InfoRow(label: String, value: String, valueColor: Color = colors.text) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun InfoRow(label: String, value: String, valueColor: Color = colors.text, onClick: (() -> Unit)? = null) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(label, color = colors.text2, fontSize = 15.sp, modifier = Modifier.weight(1f))
         Text(value, color = valueColor, fontSize = 15.sp)
     }
