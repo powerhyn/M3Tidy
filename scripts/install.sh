@@ -6,7 +6,8 @@ cd "$(dirname "$0")/.."
 APP="build/Build/Products/Release/M3BulletJournal.app"
 DEST="/Applications/M3BulletJournal.app"
 
-[ -d "$APP" ] || ./scripts/build.sh
+# 예전 빌드를 그대로 설치하지 않도록 항상 빌드한다(바뀐 게 없으면 금방 끝난다).
+./scripts/build.sh
 
 # 실행 중이면 종료
 pkill -x M3BulletJournal 2>/dev/null && sleep 1 || true
