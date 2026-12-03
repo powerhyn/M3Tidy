@@ -87,8 +87,8 @@ enum Snapshots {
             quick.today = today
             quick.due = today.adding(days: 4)
             quick.picking = true
-            render(QuickAddView(state: quick, onSubmit: {}, onCancel: {}, onContentHeight: { _ in }), size: NSSize(width: 560, height: 420), dark: dark, to: out.appendingPathComponent("quickadd-\(suffix).png"))
-            render(SettingsView(model: app), size: NSSize(width: 460, height: 330), dark: dark, to: out.appendingPathComponent("settings-\(suffix).png"))
+            renderFitting(QuickAddView(state: quick, onSubmit: {}, onCancel: {}, onContentHeight: { _ in }), width: 560, dark: dark, to: out.appendingPathComponent("quickadd-\(suffix).png"))
+            renderFitting(SettingsView(model: app), width: 460, dark: dark, to: out.appendingPathComponent("settings-\(suffix).png"))
         }
         try? FileManager.default.removeItem(at: folder)
         print("스냅샷 저장: \(out.path)")
@@ -115,10 +115,22 @@ enum Snapshots {
         panel.orderFrontRegardless()
         RunLoop.current.run(until: Date().addingTimeInterval(1.0))
         let view = panel.contentView!
-        guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
+        // 화면 밖 창은 1배율이라, 레티나처럼 2배율 그림을 직접 만든다.
+        guard let rep = NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: Int(view.bounds.width * 2), pixelsHigh: Int(view.bounds.height * 2),
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+        ) else { return }
+        rep.size = view.bounds.size
         view.cacheDisplay(in: view.bounds, to: rep)
         try? rep.representation(using: .png, properties: [:])?.write(to: url)
         panel.orderOut(nil)
+    }
+
+    /// 내용 높이에 딱 맞춰 그린다(빈 여백 없이).
+    private static func renderFitting<V: View>(_ view: V, width: CGFloat, dark: Bool, to url: URL) {
+        let probe = NSHostingView(rootView: view.frame(width: width).fixedSize(horizontal: false, vertical: true))
+        render(view, size: NSSize(width: width, height: ceil(probe.fittingSize.height)), dark: dark, to: url)
     }
 
     private static func render<V: View>(_ view: V, size: NSSize, dark: Bool, to url: URL) {
