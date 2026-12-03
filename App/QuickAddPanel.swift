@@ -1,5 +1,5 @@
 import AppKit
-import BulletCore
+import TidyCore
 import SwiftUI
 
 /// 전역 단축키로 여는 빠른 추가 창.

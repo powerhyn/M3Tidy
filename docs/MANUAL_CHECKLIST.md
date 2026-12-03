@@ -1,7 +1,7 @@
 # 수동 확인 체크리스트
 
 화면·시스템 연동은 단위 테스트로 확인할 수 없어서 직접 확인한다.
-데이터 폴더: `~/Library/Application Support/M3BulletJournal/할일/` (메뉴 → "할 일 폴더 열기")
+데이터 폴더: `~/Library/Application Support/M3Tidy/할일/` (메뉴 → "할 일 폴더 열기")
 
 > ⚠️ 앱을 처음 실행하면 **바로 전체화면 아침 정리가 뜬다**(오늘 정리 기록이 없으므로). 작업 중이 아닐 때 실행할 것.
 > 빠져나가려면 항목을 모두 처리하고 "오늘 시작"을 누르거나, "급한 일 · 1시간 뒤 다시"(하루 1회)를 누른다.
@@ -15,7 +15,7 @@
 테스트용 데이터 넣기(어제 파일·예정·받은편지함):
 
 ```bash
-D=~/Library/Application\ Support/M3BulletJournal/할일
+D=~/Library/Application\ Support/M3Tidy/할일
 mkdir -p "$D"
 Y=$(date -v-1d +%F)
 printf -- '- [ ] 보고서 초안 작성 (↻2)\n- [x] 치과 예약 전화\n- [ ] 오래 묵은 일 (↻3)\n' > "$D/$Y.md"

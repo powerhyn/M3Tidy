@@ -1,5 +1,5 @@
 import AppKit
-import BulletCore
+import TidyCore
 import Observation
 import UserNotifications
 

@@ -1,5 +1,5 @@
 import Testing
-@testable import BulletCore
+@testable import TidyCore
 
 private let today = JournalDate(2026, 12, 1)
 private let lastDay = JournalDate(2026, 11, 28)

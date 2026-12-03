@@ -1,5 +1,5 @@
 import AppKit
-import BulletCore
+import TidyCore
 
 /// 잠금 해제·잠자기 해제·로그인을 감지하고, 하루 경계(06:00)에 알린다.
 @MainActor

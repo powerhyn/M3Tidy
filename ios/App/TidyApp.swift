@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct BulletJournalApp: App {
+struct TidyApp: App {
     @State private var model = AppModel()
     @Environment(\.scenePhase) private var scenePhase
 

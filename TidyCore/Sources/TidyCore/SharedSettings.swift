@@ -4,13 +4,13 @@ import Foundation
 /// 줄 단위 파일이라 동기화 병합이 쉽고, 앱이 모르는 줄은 그대로 둔다.
 ///
 /// ```
-/// # 불렛저널 설정 (맥·폰이 함께 써요)
+/// # Tidy 설정 (맥·폰이 함께 써요)
 /// day-start-hour: 6
 /// ```
 public struct SharedSettings: Equatable, Sendable {
     public static let fileName = "설정.md"
     public static let defaultDayStartHour = 6
-    static let header = "# 불렛저널 설정 (맥·폰이 함께 써요)"
+    static let header = "# Tidy 설정 (맥·폰이 함께 써요)"
     static let dayStartKey = "day-start-hour"
 
     /// 하루가 시작되는(리셋되는) 시각, 0~23시.

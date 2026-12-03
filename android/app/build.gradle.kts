@@ -4,12 +4,12 @@ plugins {
 }
 
 android {
-    namespace = "dev.meroomong.bulletjournal"
+    namespace = "dev.meroomong.tidy"
     compileSdk = 37
     compileSdkMinor = 2
 
     defaultConfig {
-        applicationId = "dev.meroomong.bulletjournal"
+        applicationId = "dev.meroomong.tidy"
         minSdk = 26
         targetSdk = 36
         versionCode = 1

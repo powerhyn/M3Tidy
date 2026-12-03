@@ -1,4 +1,4 @@
-package dev.meroomong.bulletjournal.core
+package dev.meroomong.tidy.core
 
 import java.time.LocalDate
 import java.time.ZoneId
@@ -188,7 +188,7 @@ class SharedSettingsTest {
     }
 
     @Test fun 새_파일은_머리줄과_함께_만든다() {
-        assertEquals("# 불렛저널 설정 (맥·폰이 함께 써요)\nday-start-hour: 7\n", SharedSettings(7).serialized(null))
+        assertEquals("# Tidy 설정 (맥·폰이 함께 써요)\nday-start-hour: 7\n", SharedSettings(7).serialized(null))
     }
 
     @Test fun 하루_시작_시각을_바꾼다() {
@@ -221,7 +221,7 @@ class PendingOpCompatTest {
 
     @Test fun 설정_변경을_적용한다() {
         assertEquals(SharedSettings.FILE_NAME, PendingOp.SetStartHour(4).fileName)
-        assertEquals("# 불렛저널 설정 (맥·폰이 함께 써요)\nday-start-hour: 4\n", PendingOp.SetStartHour(4).applyTo(null))
+        assertEquals("# Tidy 설정 (맥·폰이 함께 써요)\nday-start-hour: 4\n", PendingOp.SetStartHour(4).applyTo(null))
         assertEquals("x: 1\nday-start-hour: 4\n", PendingOp.SetStartHour(4).applyTo("x: 1\nday-start-hour: 6\n"))
         assertNull(PendingOp.SetStartHour(4).applyTo("day-start-hour: 4\n"))
     }

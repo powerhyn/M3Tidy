@@ -1,4 +1,4 @@
-package dev.meroomong.bulletjournal.ui
+package dev.meroomong.tidy.ui
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import java.time.LocalDate
@@ -137,7 +137,7 @@ object Korean : Strings() {
     override val locale: Locale = Locale.KOREAN
     override val dateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("M월 d일 (E)", locale)
     override val syncedFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("M월 d일 a h:mm", locale)
-    override val appName = "불렛저널"
+    override val appName = "Tidy"
     override val connectIntro = "Dropbox에 연결하면 맥과 같은 오늘 목록을 보고, 체크하고, 받은편지함에 할 일을 넣을 수 있어요."
     override val connectButton = "Dropbox 연결"
     override val titleTasks = "할 일"
@@ -195,7 +195,7 @@ object Korean : Strings() {
     override val conflict = "맥과 동시에 고쳐서 잠시 뒤 다시 시도할게요."
     override fun syncProblem(message: String) = "동기화 문제: $message"
     override val shareEmpty = "추가할 글이 없어요"
-    override val shareNotConnected = "먼저 불렛저널 앱에서 Dropbox를 연결해 주세요"
+    override val shareNotConnected = "먼저 Tidy 앱에서 Dropbox를 연결해 주세요"
     override fun shareAdded(n: Int) = "받은편지함에 ${n}개 추가했어요"
 }
 
@@ -203,7 +203,7 @@ object English : Strings() {
     override val locale: Locale = Locale.ENGLISH
     override val dateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE, MMM d", locale)
     override val syncedFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d, h:mm a", locale)
-    override val appName = "Bullet Journal"
+    override val appName = "Tidy"
     override val connectIntro = "Connect Dropbox to see the same today list as your Mac, check things off, and add tasks to your inbox."
     override val connectButton = "Connect Dropbox"
     override val titleTasks = "Tasks"
@@ -261,7 +261,7 @@ object English : Strings() {
     override val conflict = "Edited at the same time as the Mac. Retrying shortly."
     override fun syncProblem(message: String) = "Sync problem: $message"
     override val shareEmpty = "Nothing to add"
-    override val shareNotConnected = "Connect Dropbox in the Bullet Journal app first"
+    override val shareNotConnected = "Connect Dropbox in the Tidy app first"
     override fun shareAdded(n: Int) = "Added $n to the inbox"
 }
 
@@ -269,7 +269,7 @@ object Chinese : Strings() {
     override val locale: Locale = Locale.SIMPLIFIED_CHINESE
     override val dateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("M月d日 (E)", locale)
     override val syncedFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("M月d日 HH:mm", locale)
-    override val appName = "子弹笔记"
+    override val appName = "Tidy"
     override val connectIntro = "连接 Dropbox 后，可以查看与 Mac 相同的今日清单、勾选完成，并向收件箱添加待办。"
     override val connectButton = "连接 Dropbox"
     override val titleTasks = "待办"
@@ -327,7 +327,7 @@ object Chinese : Strings() {
     override val conflict = "与 Mac 同时修改，稍后会重试。"
     override fun syncProblem(message: String) = "同步出错：$message"
     override val shareEmpty = "没有可添加的内容"
-    override val shareNotConnected = "请先在子弹笔记应用中连接 Dropbox"
+    override val shareNotConnected = "请先在 Tidy 应用中连接 Dropbox"
     override fun shareAdded(n: Int) = "已向收件箱添加 $n 项"
 }
 
@@ -335,7 +335,7 @@ object Japanese : Strings() {
     override val locale: Locale = Locale.JAPANESE
     override val dateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("M月d日 (E)", locale)
     override val syncedFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("M月d日 H:mm", locale)
-    override val appName = "バレットジャーナル"
+    override val appName = "Tidy"
     override val connectIntro = "Dropbox に接続すると、Mac と同じ今日のリストを見たり、チェックしたり、受信箱にタスクを追加したりできます。"
     override val connectButton = "Dropbox に接続"
     override val titleTasks = "タスク"
@@ -393,7 +393,7 @@ object Japanese : Strings() {
     override val conflict = "Mac と同時に編集されました。少し後で再試行します。"
     override fun syncProblem(message: String) = "同期の問題: $message"
     override val shareEmpty = "追加する内容がありません"
-    override val shareNotConnected = "先にバレットジャーナルアプリで Dropbox に接続してください"
+    override val shareNotConnected = "先にTidyアプリで Dropbox に接続してください"
     override fun shareAdded(n: Int) = "受信箱に $n 件追加しました"
 }
 

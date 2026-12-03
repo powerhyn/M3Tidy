@@ -1,10 +1,10 @@
-package dev.meroomong.bulletjournal.core
+package dev.meroomong.tidy.core
 
 import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.time.format.DateTimeParseException
 
-// 맥 앱(BulletCore)과 같은 파일 규칙. 파일이 원본이고, 모르는 줄은 건드리지 않는다.
+// 맥 앱(TidyCore)과 같은 파일 규칙. 파일이 원본이고, 모르는 줄은 건드리지 않는다.
 
 data class Task(val text: String, val done: Boolean, val carry: Int, val due: LocalDate? = null) {
     /** 3번 이상 옮긴 일은 빨간색으로 강조한다. */
@@ -128,7 +128,7 @@ object Inbox {
 }
 
 /**
- * 맥·폰이 함께 쓰는 설정 파일 `설정.md`(맥 BulletCore SharedSettings와 같은 형식).
+ * 맥·폰이 함께 쓰는 설정 파일 `설정.md`(맥 TidyCore SharedSettings와 같은 형식).
  * `키: 값` 줄. 모르는 줄은 그대로 둔다.
  */
 data class SharedSettings(val dayStartHour: Int = DEFAULT_DAY_START_HOUR) {
@@ -149,7 +149,7 @@ data class SharedSettings(val dayStartHour: Int = DEFAULT_DAY_START_HOUR) {
     companion object {
         const val FILE_NAME = "설정.md"
         const val DEFAULT_DAY_START_HOUR = 6
-        const val HEADER = "# 불렛저널 설정 (맥·폰이 함께 써요)"
+        const val HEADER = "# Tidy 설정 (맥·폰이 함께 써요)"
         private const val DAY_START_KEY = "day-start-hour"
 
         fun parse(text: String): SharedSettings {

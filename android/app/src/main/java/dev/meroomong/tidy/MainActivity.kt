@@ -1,4 +1,4 @@
-package dev.meroomong.bulletjournal
+package dev.meroomong.tidy
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -13,11 +13,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.meroomong.bulletjournal.ui.BulletTheme
-import dev.meroomong.bulletjournal.ui.ConnectScreen
-import dev.meroomong.bulletjournal.ui.LocalStrings
-import dev.meroomong.bulletjournal.ui.SettingsScreen
-import dev.meroomong.bulletjournal.ui.TodayScreen
+import dev.meroomong.tidy.ui.TidyTheme
+import dev.meroomong.tidy.ui.ConnectScreen
+import dev.meroomong.tidy.ui.LocalStrings
+import dev.meroomong.tidy.ui.SettingsScreen
+import dev.meroomong.tidy.ui.TodayScreen
 
 class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
@@ -26,7 +26,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            BulletTheme {
+            TidyTheme {
                 val state by viewModel.state.collectAsStateWithLifecycle()
                 var showSettings by rememberSaveable { mutableStateOf(false) }
                 CompositionLocalProvider(LocalStrings provides state.language.strings) {

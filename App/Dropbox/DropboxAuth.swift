@@ -1,5 +1,5 @@
 import AppKit
-import BulletCore
+import TidyCore
 import CryptoKit
 import Foundation
 import Network
@@ -214,9 +214,9 @@ final class LoopbackReceiver: @unchecked Sendable {
 
     private static func page(ok: Bool) -> String {
         let title = ok ? L("Dropbox에 연결했어요") : L("연결하지 못했어요")
-        let body = ok ? L("이 창을 닫고 불렛저널로 돌아가세요.") : L("불렛저널 메뉴에서 다시 시도해 주세요.")
+        let body = ok ? L("이 창을 닫고 Tidy로 돌아가세요.") : L("Tidy 메뉴에서 다시 시도해 주세요.")
         return """
-        <!doctype html><html><head><meta charset="utf-8"><title>\(L("불렛저널"))</title>
+        <!doctype html><html><head><meta charset="utf-8"><title>\(L("Tidy"))</title>
         <style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F3F4F6;color:#1F2329;font-family:-apple-system,"Apple SD Gothic Neo",sans-serif}
         div{background:#fff;padding:40px 48px;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.1);text-align:center}
         h1{font-size:22px;margin:0 0 8px}p{margin:0;color:#6B7280}</style></head>
@@ -229,7 +229,7 @@ final class LoopbackReceiver: @unchecked Sendable {
 
 /// 재발급 토큰은 키체인에, 접근 토큰은 메모리에만 둔다.
 enum TokenStore {
-    private static let service = "dev.meroomong.M3BulletJournal.dropbox"
+    private static let service = "dev.meroomong.M3Tidy.dropbox"
     private static let account = "refresh_token"
 
     static func load() -> String? {
@@ -251,7 +251,7 @@ enum TokenStore {
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
-            kSecAttrLabel as String: "불렛저널 Dropbox 연결",
+            kSecAttrLabel as String: "Tidy Dropbox 연결",
             kSecValueData as String: Data(token.utf8),
             kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock,
         ]

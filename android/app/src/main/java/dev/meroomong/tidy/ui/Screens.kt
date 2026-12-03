@@ -1,4 +1,4 @@
-package dev.meroomong.bulletjournal.ui
+package dev.meroomong.tidy.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -65,12 +65,12 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.meroomong.bulletjournal.R
+import dev.meroomong.tidy.R
 import android.content.res.Configuration
-import dev.meroomong.bulletjournal.UiState
-import dev.meroomong.bulletjournal.core.InboxEntry
-import dev.meroomong.bulletjournal.core.Task
-import dev.meroomong.bulletjournal.core.TaskOrdering
+import dev.meroomong.tidy.UiState
+import dev.meroomong.tidy.core.InboxEntry
+import dev.meroomong.tidy.core.Task
+import dev.meroomong.tidy.core.TaskOrdering
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -83,7 +83,7 @@ private val RowGap = 6.dp
 private val CardPadding = 12.dp
 private val Radius = RoundedCornerShape(10.dp)
 
-private val colors @Composable get() = LocalBulletColors.current
+private val colors @Composable get() = LocalTidyColors.current
 private val strings @Composable get() = LocalStrings.current
 
 // MARK: - 연결 화면
@@ -499,7 +499,7 @@ fun SettingsScreen(
                 if (state.problem != null) colors.warning else colors.success,
             )
             Divider()
-            InfoRow(strings.folder, "Apps/M3BulletJournal/할일")
+            InfoRow(strings.folder, "Apps/M3Tidy/할일")
             Divider()
             InfoRow(
                 strings.lastSync,

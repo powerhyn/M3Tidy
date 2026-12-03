@@ -1,5 +1,5 @@
 import Testing
-@testable import BulletCore
+@testable import TidyCore
 
 @Suite("날짜 파일 파싱·직렬화")
 struct DayDocumentTests {

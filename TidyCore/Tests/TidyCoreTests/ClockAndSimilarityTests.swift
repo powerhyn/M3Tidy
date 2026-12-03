@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import BulletCore
+@testable import TidyCore
 
 private let seoul: Calendar = {
     var c = Calendar(identifier: .gregorian)

@@ -1,4 +1,4 @@
-package dev.meroomong.bulletjournal.data
+package dev.meroomong.tidy.data
 
 import com.dropbox.core.v2.DbxClientV2
 import com.dropbox.core.v2.files.DownloadErrorException
@@ -11,7 +11,7 @@ import java.io.ByteArrayOutputStream
 
 /**
  * Dropbox의 할 일 폴더 하나(`/할일`)만 다룬다.
- * 앱은 "App folder" 권한이라 `Apps/M3BulletJournal/` 밖은 볼 수 없다.
+ * 앱은 "App folder" 권한이라 `Apps/M3Tidy/` 밖은 볼 수 없다.
  */
 class DropboxStore(private val client: DbxClientV2, private val root: String = "/할일") {
     /** 내가 본 버전과 원격 버전이 다르다(그 사이 맥이 바꿈). */

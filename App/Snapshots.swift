@@ -1,20 +1,20 @@
 #if DEBUG
 import AppKit
 import SwiftUI
-import BulletCore
+import TidyCore
 
 /// 디버그 빌드 전용: 견본 데이터로 화면을 PNG로 그려 디자인을 확인한다.
-/// `BULLET_SNAPSHOT_DIR=/경로 M3BulletJournal.app/Contents/MacOS/M3BulletJournal`
+/// `TIDY_SNAPSHOT_DIR=/경로 M3Tidy.app/Contents/MacOS/M3Tidy`
 /// 실제 데이터 폴더와 설정은 건드리지 않는다(임시 폴더 사용, 읽기만).
 @MainActor
 enum Snapshots {
     static func runIfRequested() -> Bool {
-        guard let dir = ProcessInfo.processInfo.environment["BULLET_SNAPSHOT_DIR"] else { return false }
+        guard let dir = ProcessInfo.processInfo.environment["TIDY_SNAPSHOT_DIR"] else { return false }
         let out = URL(fileURLWithPath: dir, isDirectory: true)
         try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
         NSApplication.shared.setActivationPolicy(.prohibited)
 
-        if let code = ProcessInfo.processInfo.environment["BULLET_SNAPSHOT_LANG"], let language = AppLanguage(rawValue: code) {
+        if let code = ProcessInfo.processInfo.environment["TIDY_SNAPSHOT_LANG"], let language = AppLanguage(rawValue: code) {
             LanguageStore.shared.setTemporarily(language)
         }
         let today = JournalClock().journalDate(for: Date())
@@ -54,7 +54,7 @@ enum Snapshots {
         }
 
         // 플로팅 창: 임시 폴더에 견본 파일
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("bullet-snapshot-\(UUID().uuidString)")
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("tidy-snapshot-\(UUID().uuidString)")
         if let f = try? JournalFolder(root: folder) {
             try? f.write(JournalRepository.fileName(for: today), """
             - [ ] 분기 보고서 초안 작성 📅 \(today.adding(days: 3)) (↻3)

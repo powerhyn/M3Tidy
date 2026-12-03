@@ -1,5 +1,5 @@
 import AuthenticationServices
-import BulletCore
+import TidyCore
 import CryptoKit
 import Foundation
 import Security
@@ -11,7 +11,7 @@ enum DropboxConfig {
     /// Dropbox 공식 모바일 SDK와 같은 방식의 리다이렉트(Info.plist의 URL 스킴).
     static let callbackScheme = "db-\(appKey)"
     static var redirectURI: String { "\(callbackScheme)://2/token" }
-    /// 앱 폴더(Apps/M3BulletJournal) 안의 하위 폴더. 맥 기본값과 같다.
+    /// 앱 폴더(Apps/M3Tidy) 안의 하위 폴더. 맥 기본값과 같다.
     static let rootFolder = "할일"
 }
 
@@ -140,7 +140,7 @@ private extension Data {
 
 /// 재발급 토큰은 키체인에, 접근 토큰은 메모리에만 둔다.
 enum TokenStore {
-    private static let service = "dev.meroomong.M3BulletJournal.ios.dropbox"
+    private static let service = "dev.meroomong.M3Tidy.ios.dropbox"
     private static let account = "refresh_token"
 
     static func load() -> String? {

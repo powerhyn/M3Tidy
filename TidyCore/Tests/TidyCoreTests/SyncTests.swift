@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 import Testing
-@testable import BulletCore
+@testable import TidyCore
 
 // MARK: - 줄 단위 3방향 병합
 

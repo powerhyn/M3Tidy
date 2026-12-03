@@ -276,7 +276,7 @@ struct AddField: View {
 
 // MARK: - 달력
 
-import BulletCore
+import TidyCore
 
 /// 테마에 맞춘 월 달력. 일요일 시작, `minimum` 이전 날짜는 고를 수 없다.
 struct MonthCalendar: View {

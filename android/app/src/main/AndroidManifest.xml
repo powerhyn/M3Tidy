@@ -13,11 +13,11 @@
     </queries>
 
     <application
-        android:name=".BulletApp"
-        android:label="불렛저널"
+        android:name=".TidyApp"
+        android:label="Tidy"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
-        android:theme="@style/Theme.Bullet"
+        android:theme="@style/Theme.Tidy"
         android:allowBackup="false">
 
         <activity
@@ -31,11 +31,11 @@
             </intent-filter>
         </activity>
 
-        <!-- 다른 앱의 공유 → 불렛저널: 받은편지함에 추가 -->
+        <!-- 다른 앱의 공유 → Tidy: 받은편지함에 추가 -->
         <activity
             android:name=".ShareActivity"
             android:exported="true"
-            android:label="불렛저널 받은편지함"
+            android:label="Tidy 받은편지함"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:excludeFromRecents="true">
             <intent-filter>

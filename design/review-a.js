@@ -1,4 +1,4 @@
-// 아침 정리 A안 — 눌러 볼 수 있는 시안. 앱의 정리 규칙(BulletCore)을 흉내 낸다.
+// 아침 정리 A안 — 눌러 볼 수 있는 시안. 앱의 정리 규칙(TidyCore)을 흉내 낸다.
 (function () {
   'use strict';
 

@@ -1,6 +1,6 @@
 import AppKit
 import SwiftUI
-import BulletCore
+import TidyCore
 
 /// 다른 앱을 쓰는 중에도 키 입력을 받을 수 있는 패널.
 final class FloatingPanel: NSPanel {

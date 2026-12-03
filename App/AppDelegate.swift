@@ -16,6 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var lifecycle: LifecycleMonitor!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        LegacyMigration.runIfNeeded()
         let prefs = Preferences()
         model = AppModel(prefs: prefs)
         let sync = SyncCoordinator(

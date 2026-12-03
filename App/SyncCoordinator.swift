@@ -1,5 +1,5 @@
 import AppKit
-import BulletCore
+import TidyCore
 import Observation
 
 /// Dropbox 동기화를 언제 돌릴지 정하고, 상태를 화면에 알린다.
@@ -277,7 +277,7 @@ final class SyncCoordinator {
         }
         guard let (kind, body) = issue, notifiedIssue != kind else { return }
         notifiedIssue = kind
-        Notifier.post(id: "sync-\(kind)", title: L("불렛저널 동기화 문제"), body: body)
+        Notifier.post(id: "sync-\(kind)", title: L("Tidy 동기화 문제"), body: body)
     }
 
     private static func describe(_ error: Error) -> String {

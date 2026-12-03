@@ -1,5 +1,5 @@
 import Foundation
-import BulletCore
+import TidyCore
 import Observation
 
 /// 아침 정리 화면 하나의 상태.

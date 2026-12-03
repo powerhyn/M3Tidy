@@ -1,5 +1,5 @@
 import AppKit
-import BulletCore
+import TidyCore
 import Observation
 
 /// 앱 전체 상태. 파일이 원본이고, 이 모델은 읽어 온 사본을 보여 줄 뿐이다.

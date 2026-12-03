@@ -1,5 +1,5 @@
 import SwiftUI
-import BulletCore
+import TidyCore
 
 /// 아침 정리 화면(메인 모니터). 사이드바 · 목록 · 상세의 3단 구성.
 /// 화면이 screenSaver 레벨이라 팝업 메뉴는 쓰지 않는다.
@@ -74,7 +74,7 @@ private struct Sidebar: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
                 AppBadge(size: 30)
-                Text(L("불렛저널")).font(.system(size: 17, weight: .bold))
+                Text(L("Tidy")).font(.system(size: 17, weight: .bold))
             }
             .padding(.bottom, 32)
 

@@ -1,5 +1,5 @@
 import Testing
-@testable import BulletCore
+@testable import TidyCore
 
 @Suite("마감 날짜")
 struct DueDateTests {
@@ -100,6 +100,6 @@ struct SharedSettingsTests {
     }
 
     @Test func 새_파일은_머리줄과_함께_만든다() {
-        #expect(SharedSettings(dayStartHour: 7).serialized(updating: nil) == "# 불렛저널 설정 (맥·폰이 함께 써요)\nday-start-hour: 7\n")
+        #expect(SharedSettings(dayStartHour: 7).serialized(updating: nil) == "# Tidy 설정 (맥·폰이 함께 써요)\nday-start-hour: 7\n")
     }
 }

@@ -1,13 +1,13 @@
-package dev.meroomong.bulletjournal.data
+package dev.meroomong.tidy.data
 
 import android.content.Context
 import com.dropbox.core.DbxRequestConfig
 import com.dropbox.core.oauth.DbxCredential
 import com.dropbox.core.v2.DbxClientV2
-import dev.meroomong.bulletjournal.core.Inbox
-import dev.meroomong.bulletjournal.core.JournalDay
-import dev.meroomong.bulletjournal.core.PendingOp
-import dev.meroomong.bulletjournal.core.SharedSettings
+import dev.meroomong.tidy.core.Inbox
+import dev.meroomong.tidy.core.JournalDay
+import dev.meroomong.tidy.core.PendingOp
+import dev.meroomong.tidy.core.SharedSettings
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -18,7 +18,7 @@ object DropboxConfig {
     /** 맥 앱과 같은 App key. PKCE 방식이라 비밀값이 아니다. */
     const val APP_KEY = "7yt2h5chcu7ss1w"
     val SCOPES = listOf("files.metadata.read", "files.content.read", "files.content.write")
-    val requestConfig: DbxRequestConfig = DbxRequestConfig.newBuilder("BulletJournal-Android/0.1").build()
+    val requestConfig: DbxRequestConfig = DbxRequestConfig.newBuilder("Tidy-Android/0.1").build()
 }
 
 /** 화면에 보여 줄 내용. 마지막으로 받은 것을 폰에 남겨 오프라인에서도 보여 준다. */
@@ -36,9 +36,9 @@ data class Snapshot(
  * 쓰기: 대기열의 할 일을 순서대로 "내려받기 → 적용 → 내가 본 버전일 때만 올리기". 충돌이면 다시(최대 3번).
  */
 class Repository(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("bullet", Context.MODE_PRIVATE)
+    private val prefs = context.applicationContext.getSharedPreferences("tidy", Context.MODE_PRIVATE)
     /** 연결을 끊어도 남기는 이 기기만의 설정(언어). */
-    private val devicePrefs = context.applicationContext.getSharedPreferences("bullet-device", Context.MODE_PRIVATE)
+    private val devicePrefs = context.applicationContext.getSharedPreferences("tidy-device", Context.MODE_PRIVATE)
     private val mutex = Mutex()
 
     // MARK: 연결

@@ -1,4 +1,4 @@
-package dev.meroomong.bulletjournal
+package dev.meroomong.tidy
 
 import android.app.Activity
 import android.app.Application
@@ -7,18 +7,18 @@ import androidx.lifecycle.viewModelScope
 import com.dropbox.core.InvalidAccessTokenException
 import com.dropbox.core.NetworkIOException
 import com.dropbox.core.android.Auth
-import dev.meroomong.bulletjournal.core.DayFile
-import dev.meroomong.bulletjournal.core.Inbox
-import dev.meroomong.bulletjournal.core.InboxEntry
-import dev.meroomong.bulletjournal.core.JournalDay
-import dev.meroomong.bulletjournal.core.PendingOp
-import dev.meroomong.bulletjournal.core.Task
-import dev.meroomong.bulletjournal.data.DropboxConfig
-import dev.meroomong.bulletjournal.data.DropboxStore
-import dev.meroomong.bulletjournal.data.Repository
-import dev.meroomong.bulletjournal.data.Snapshot
-import dev.meroomong.bulletjournal.ui.Language
-import dev.meroomong.bulletjournal.ui.Problem
+import dev.meroomong.tidy.core.DayFile
+import dev.meroomong.tidy.core.Inbox
+import dev.meroomong.tidy.core.InboxEntry
+import dev.meroomong.tidy.core.JournalDay
+import dev.meroomong.tidy.core.PendingOp
+import dev.meroomong.tidy.core.Task
+import dev.meroomong.tidy.data.DropboxConfig
+import dev.meroomong.tidy.data.DropboxStore
+import dev.meroomong.tidy.data.Repository
+import dev.meroomong.tidy.data.Snapshot
+import dev.meroomong.tidy.ui.Language
+import dev.meroomong.tidy.ui.Problem
 import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -44,7 +44,7 @@ data class UiState(
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
-    private val repo = (app as BulletApp).repository
+    private val repo = (app as TidyApp).repository
     private var awaitingAuth = false
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state

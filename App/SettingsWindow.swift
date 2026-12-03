@@ -29,7 +29,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             window.center()
             self.window = window
             // 언어를 바꾸면 창 제목도 바꾼다.
-            observeChanges { [weak window] in window?.title = L("불렛저널 설정") }
+            observeChanges { [weak window] in window?.title = L("Tidy 설정") }
         }
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)

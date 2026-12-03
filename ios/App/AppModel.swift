@@ -1,5 +1,5 @@
 import AuthenticationServices
-import BulletCore
+import TidyCore
 import Foundation
 import Observation
 import SwiftUI
@@ -53,7 +53,7 @@ final class AppModel {
 
     init() {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("M3BulletJournal", isDirectory: true)
+            .appendingPathComponent("M3Tidy", isDirectory: true)
         // Application Support 아래 폴더는 항상 만들 수 있다.
         repository = JournalRepository(folder: try! JournalFolder(root: support.appendingPathComponent(DropboxConfig.rootFolder, isDirectory: true)))
         stateURL = support.appendingPathComponent("sync-state.json")

@@ -1,5 +1,5 @@
 import Foundation
-import BulletCore
+import TidyCore
 
 /// UserDefaults에 저장하는 앱 설정과 상태.
 @MainActor
@@ -8,7 +8,7 @@ final class Preferences {
 
     static let appSupportURL: URL = FileManager.default
         .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("M3BulletJournal", isDirectory: true)
+        .appendingPathComponent("M3Tidy", isDirectory: true)
 
     static let defaultSubfolderName = "할일"
 

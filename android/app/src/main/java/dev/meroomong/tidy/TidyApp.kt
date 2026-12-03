@@ -1,19 +1,19 @@
-package dev.meroomong.bulletjournal
+package dev.meroomong.tidy
 
 import android.app.Activity
 import android.app.Application
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
-import dev.meroomong.bulletjournal.core.PendingOp
-import dev.meroomong.bulletjournal.data.Repository
-import dev.meroomong.bulletjournal.ui.Language
+import dev.meroomong.tidy.core.PendingOp
+import dev.meroomong.tidy.data.Repository
+import dev.meroomong.tidy.ui.Language
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-class BulletApp : Application() {
+class TidyApp : Application() {
     lateinit var repository: Repository
         private set
 
@@ -26,11 +26,11 @@ class BulletApp : Application() {
     }
 }
 
-/** 다른 앱의 공유 → 불렛저널: 글의 각 줄을 받은편지함에 넣는다. 화면 없이 바로 닫힌다. */
+/** 다른 앱의 공유 → Tidy: 글의 각 줄을 받은편지함에 넣는다. 화면 없이 바로 닫힌다. */
 class ShareActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val app = application as BulletApp
+        val app = application as TidyApp
         val strings = Language.fromCode(app.repository.languageCode).strings
         val text = if (intent?.action == Intent.ACTION_SEND) intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty() else ""
         val items = text.lines().map { it.trim() }.filter { it.isNotEmpty() }

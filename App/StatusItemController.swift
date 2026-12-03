@@ -29,10 +29,10 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         // 남은 할 일이 있으면 아이콘 옆에 빨간 배지로 개수를 적는다.
         button.image = Self.icon(alert: hasIssue, count: remaining)
         button.toolTip = switch (hasIssue, pending, remaining) {
-        case (true, _, _): L("불렛저널 · 확인할 문제가 있어요")
-        case (_, true, _): L("불렛저널 · 아침 정리 전")
-        case (_, _, 0): L("불렛저널 · 오늘 할 일을 다 했어요")
-        default: L("불렛저널 · 남은 할 일 %d개", remaining)
+        case (true, _, _): L("Tidy · 확인할 문제가 있어요")
+        case (_, true, _): L("Tidy · 아침 정리 전")
+        case (_, _, 0): L("Tidy · 오늘 할 일을 다 했어요")
+        default: L("Tidy · 남은 할 일 %d개", remaining)
         }
     }
 
@@ -44,7 +44,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     }
 
     private static func icon(alert: Bool, count: Int) -> NSImage {
-        let base = NSImage(systemSymbolName: "checklist", accessibilityDescription: L("불렛저널"))!
+        let base = NSImage(systemSymbolName: "checklist", accessibilityDescription: L("Tidy"))!
         guard alert || count > 0 else {
             base.isTemplate = true
             return base
@@ -120,7 +120,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         }
 
         menu.addItem(.separator())
-        add(menu, L("불렛저널 종료")) { NSApp.terminate(nil) }
+        add(menu, L("Tidy 종료")) { NSApp.terminate(nil) }
     }
 
     private func addSyncItems(_ menu: NSMenu) {

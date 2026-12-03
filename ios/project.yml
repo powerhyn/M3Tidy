@@ -1,4 +1,4 @@
-name: M3BulletJournaliOS
+name: M3TidyiOS
 options:
   bundleIdPrefix: dev.meroomong
   deploymentTarget:
@@ -6,22 +6,22 @@ options:
   createIntermediateGroups: true
 
 packages:
-  BulletCore:
-    path: ../BulletCore
+  TidyCore:
+    path: ../TidyCore
 
 targets:
-  M3BulletJournaliOS:
+  M3TidyiOS:
     type: application
     platform: iOS
     sources:
       - path: App
     dependencies:
-      - package: BulletCore
+      - package: TidyCore
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: 불렛저널
-        CFBundleName: 불렛저널
+        CFBundleDisplayName: Tidy
+        CFBundleName: Tidy
         CFBundleShortVersionString: "0.1.0"
         CFBundleVersion: "1"
         CFBundleDevelopmentRegion: ko
@@ -32,13 +32,13 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         # Dropbox 로그인 리다이렉트(db-<App key>://2/token)
         CFBundleURLTypes:
-          - CFBundleURLName: dev.meroomong.M3BulletJournal.ios.dropbox
+          - CFBundleURLName: dev.meroomong.M3Tidy.ios.dropbox
             CFBundleURLSchemes:
               - db-7yt2h5chcu7ss1w
     settings:
       base:
-        PRODUCT_NAME: M3BulletJournal
-        PRODUCT_BUNDLE_IDENTIFIER: dev.meroomong.M3BulletJournal.ios
+        PRODUCT_NAME: M3Tidy
+        PRODUCT_BUNDLE_IDENTIFIER: dev.meroomong.M3Tidy.ios
         SWIFT_VERSION: "5.0"
         IPHONEOS_DEPLOYMENT_TARGET: "17.0"
         TARGETED_DEVICE_FAMILY: "1"

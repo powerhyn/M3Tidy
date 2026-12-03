@@ -1,5 +1,5 @@
 import AuthenticationServices
-import BulletCore
+import TidyCore
 import SwiftUI
 
 // MARK: - 연결 화면
@@ -14,7 +14,7 @@ struct ConnectScreen: View {
             Theme.background.ignoresSafeArea()
             VStack(spacing: Theme.sectionGap) {
                 AppBadge(size: 48)
-                Text(L("불렛저널")).font(.system(size: 22, weight: .bold)).foregroundStyle(Theme.text)
+                Text(L("Tidy")).font(.system(size: 22, weight: .bold)).foregroundStyle(Theme.text)
                 Text(L("Dropbox에 연결하면 맥과 같은 오늘 목록을 보고, 체크하고, 받은편지함에 할 일을 넣을 수 있어요."))
                     .font(.system(size: 14))
                     .foregroundStyle(Theme.text2)
@@ -434,7 +434,7 @@ struct SettingsScreen: View {
                 VStack(spacing: 0) {
                     infoRow(L("상태"), model.hasProblem ? L("문제 있음") : L("연결됨"), model.hasProblem ? Theme.warning : Theme.success)
                     divider
-                    infoRow(L("폴더"), "Apps/M3BulletJournal/\(DropboxConfig.rootFolder)")
+                    infoRow(L("폴더"), "Apps/M3Tidy/\(DropboxConfig.rootFolder)")
                     divider
                     infoRow(L("마지막 동기화"), model.lastSync.map(Self.format) ?? L("아직 없음"))
                     if let problem = model.problemText {

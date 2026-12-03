@@ -87,7 +87,7 @@ private enum Translations {
 
     static let table: [String: Row] = [
         // 연결 화면
-        "불렛저널": Row(en: "Bullet Journal", zh: "子弹笔记", ja: "バレットジャーナル"),
+        "Tidy": Row(en: "Tidy", zh: "Tidy", ja: "Tidy"),
         "Dropbox에 연결하면 맥과 같은 오늘 목록을 보고, 체크하고, 받은편지함에 할 일을 넣을 수 있어요.": Row(
             en: "Connect Dropbox to see the same Today list as your Mac, check items off, and add to-dos to the Inbox.",
             zh: "连接 Dropbox 后，可以查看与 Mac 相同的今日列表、勾选完成，并把待办加入收件箱。",
