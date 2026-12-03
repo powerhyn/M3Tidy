@@ -41,6 +41,8 @@ data class UiState(
     val startHour: Int = 6,
     val today: LocalDate = LocalDate.now(),
     val language: Language = Language.KO,
+    /** 늘어날 때마다 추가 칸에 포커스를 준다(위젯의 + 버튼). */
+    val addFocusRequest: Int = 0,
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -136,23 +138,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // MARK: 체크·추가 (먼저 화면에 반영하고 대기열로 보낸다)
 
     fun toggle(task: Task) {
-        val date = _state.value.date ?: return
-        val op = PendingOp.Toggle(JournalDay.fileName(date), task, done = !task.done)
-        val snapshot = repo.snapshot
-        op.applyTo(snapshot.dayText)?.let { repo.snapshot = snapshot.copy(dayText = it) }
-        repo.enqueue(op)
+        if (!repo.toggleLocally(task)) return
         show(repo.snapshot, syncedOk = null)
         refresh()
     }
 
     fun add(text: String, due: LocalDate?) {
-        val trimmed = text.trim()
-        if (trimmed.isEmpty()) return
-        val op = PendingOp.Add(trimmed, due)
-        val snapshot = repo.snapshot
-        repo.snapshot = snapshot.copy(inboxText = op.applyTo(snapshot.inboxText))
-        repo.enqueue(op)
+        if (!repo.addLocally(text, due)) return
         show(repo.snapshot, syncedOk = null)
         refresh()
+    }
+
+    /** 위젯의 + 로 열렸다: 추가 칸에 바로 입력하게 한다. */
+    fun requestAddFocus() {
+        _state.update { it.copy(addFocusRequest = it.addFocusRequest + 1) }
     }
 }

@@ -43,6 +43,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
@@ -52,6 +53,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalConfiguration
@@ -148,7 +152,7 @@ fun TodayScreen(
             item { Spacer(Modifier.size(SectionGap - RowGap)) }
             item { Stats(open.size, done.size, state.inbox.size) }
             item { Spacer(Modifier.size(SectionGap - RowGap)) }
-            item { AddField(state.today, onAdd) }
+            item { AddField(state.today, state.addFocusRequest, onAdd) }
             item { Spacer(Modifier.size(SectionGap - RowGap)) }
 
             when {
@@ -241,8 +245,17 @@ private fun Stat(value: String, label: String, color: Color, modifier: Modifier)
 }
 
 @Composable
-private fun AddField(today: LocalDate, onAdd: (String, LocalDate?) -> Unit) {
+private fun AddField(today: LocalDate, focusRequest: Int, onAdd: (String, LocalDate?) -> Unit) {
     val field = rememberTextFieldState()
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    // 위젯의 + 로 열렸으면 바로 입력하게 한다.
+    LaunchedEffect(focusRequest) {
+        if (focusRequest > 0) {
+            focus.requestFocus()
+            keyboard?.show()
+        }
+    }
     var due by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     val submit = {
@@ -265,7 +278,7 @@ private fun AddField(today: LocalDate, onAdd: (String, LocalDate?) -> Unit) {
             cursorBrush = SolidColor(colors.accentDecor),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             onKeyboardAction = { submit() },
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).focusRequester(focus),
             decorator = { inner ->
                 Box {
                     if (field.text.isEmpty()) Text(strings.addPlaceholder, color = colors.text3, fontSize = 16.sp)

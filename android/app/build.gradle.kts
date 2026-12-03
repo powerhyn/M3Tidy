@@ -34,6 +34,7 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
+    implementation("androidx.glance:glance-appwidget:1.2.0")
     implementation("com.dropbox.core:dropbox-core-sdk:8.0.2")
     implementation("com.dropbox.core:dropbox-android-sdk:8.0.2")
 

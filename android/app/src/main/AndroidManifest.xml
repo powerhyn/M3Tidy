@@ -45,6 +45,23 @@
             </intent-filter>
         </activity>
 
+        <!-- 홈 화면 위젯: 오늘 남은 할 일 -->
+        <receiver
+            android:name=".widget.TidyWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <!-- 앱을 업데이트하면 위젯을 다시 그린다 -->
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tidy_widget_info" />
+        </receiver>
+
         <!-- Dropbox 로그인 결과를 받는 화면 (공식 SDK) -->
         <activity
             android:name="com.dropbox.core.android.AuthActivity"

@@ -8,8 +8,12 @@ import dev.meroomong.tidy.core.Inbox
 import dev.meroomong.tidy.core.JournalDay
 import dev.meroomong.tidy.core.PendingOp
 import dev.meroomong.tidy.core.SharedSettings
+import dev.meroomong.tidy.core.Task
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -41,6 +45,18 @@ class Repository(context: Context) {
     private val devicePrefs = context.applicationContext.getSharedPreferences("tidy-device", Context.MODE_PRIVATE)
     private val mutex = Mutex()
 
+    /** 보여 줄 내용이 바뀌었다(위젯을 다시 그린다). */
+    var onChanged: (() -> Unit)? = null
+
+    /** 바뀔 때마다 1씩 오른다. 떠 있는 위젯은 이 값을 구독해 다시 그린다. */
+    private val _changes = MutableStateFlow(0)
+    val changes: StateFlow<Int> = _changes
+
+    private fun notifyChanged() {
+        _changes.update { it + 1 }
+        onChanged?.invoke()
+    }
+
     // MARK: 연결
 
     var credential: DbxCredential?
@@ -57,6 +73,7 @@ class Repository(context: Context) {
 
     fun disconnect() {
         prefs.edit().clear().apply()
+        notifyChanged()
     }
 
     // MARK: 설정
@@ -107,7 +124,31 @@ class Repository(context: Context) {
                 .putString(KEY_INBOX, value.inboxText)
                 .putLong(KEY_SYNCED, value.syncedAt ?: 0L)
                 .apply()
+            notifyChanged()
         }
+
+    // MARK: 체크·추가 (앱과 위젯이 함께 쓴다: 먼저 폰에 반영하고 대기열로 보낸다)
+
+    /** 보고 있는 날의 할 일 완료 여부를 바꾼다. 보는 날이 없으면 false. */
+    fun toggleLocally(task: Task): Boolean {
+        val date = snapshot.date ?: return false
+        val op = PendingOp.Toggle(JournalDay.fileName(date), task, done = !task.done)
+        enqueue(op)
+        val current = snapshot
+        op.applyTo(current.dayText)?.let { snapshot = current.copy(dayText = it) }
+        return true
+    }
+
+    /** 받은편지함에 넣는다. */
+    fun addLocally(text: String, due: LocalDate?): Boolean {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return false
+        val op = PendingOp.Add(trimmed, due)
+        enqueue(op)
+        val current = snapshot
+        snapshot = current.copy(inboxText = op.applyTo(current.inboxText))
+        return true
+    }
 
     // MARK: 동기화
 

@@ -1,5 +1,6 @@
 package dev.meroomong.tidy
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -25,6 +26,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) handleWidgetIntent(intent)
         setContent {
             TidyTheme {
                 val state by viewModel.state.collectAsStateWithLifecycle()
@@ -61,6 +63,23 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleWidgetIntent(intent)
+    }
+
+    /** 위젯의 + 버튼으로 열렸으면 추가 칸에 바로 입력하게 한다. */
+    private fun handleWidgetIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_FOCUS_ADD, false) == true) {
+            intent.removeExtra(EXTRA_FOCUS_ADD)
+            viewModel.requestAddFocus()
+        }
+    }
+
+    companion object {
+        const val EXTRA_FOCUS_ADD = "focusAdd"
     }
 
     override fun onResume() {

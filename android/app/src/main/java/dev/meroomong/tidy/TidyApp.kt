@@ -8,6 +8,8 @@ import android.widget.Toast
 import dev.meroomong.tidy.core.PendingOp
 import dev.meroomong.tidy.data.Repository
 import dev.meroomong.tidy.ui.Language
+import dev.meroomong.tidy.widget.TidyWidget
+import androidx.glance.appwidget.updateAll
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,6 +25,20 @@ class TidyApp : Application() {
     override fun onCreate() {
         super.onCreate()
         repository = Repository(this)
+        // 내용이 바뀌면 홈 화면 위젯도 다시 그린다.
+        repository.onChanged = { refreshWidgets() }
+        // 앱이 (업데이트 뒤 등으로) 새로 시작되면 위젯을 다시 그린다. 안 그러면 "불러오는 중"에 멈출 수 있다.
+        refreshWidgets()
+    }
+
+    fun refreshWidgets() {
+        backgroundScope.launch { runCatching { TidyWidget().updateAll(this@TidyApp) } }
+    }
+
+    /** 화면 없이(위젯·공유에서) 보내고 받아 온다. 실패하면 대기열에 남아 다음에 보낸다. */
+    fun syncInBackground() {
+        if (!repository.isConnected) return
+        backgroundScope.launch { runCatching { repository.sync() } }
     }
 }
 
@@ -41,7 +57,7 @@ class ShareActivity : Activity() {
             else -> {
                 items.forEach { app.repository.enqueue(PendingOp.Add(it)) }
                 Toast.makeText(this, strings.shareAdded(items.size), Toast.LENGTH_SHORT).show()
-                app.backgroundScope.launch { runCatching { app.repository.sync() } }
+                app.syncInBackground()
             }
         }
         finish()

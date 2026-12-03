@@ -112,6 +112,12 @@ abstract class Strings {
     abstract val shareNotConnected: String
     abstract fun shareAdded(n: Int): String
 
+    // 홈 화면 위젯
+    abstract fun widgetLeft(n: Int): String
+    abstract val widgetConnect: String
+    abstract val widgetAdd: String
+    abstract val widgetCheck: String
+
     fun problem(p: Problem): String = when (p) {
         Problem.Offline -> offline
         Problem.AuthLost -> authLost
@@ -197,6 +203,10 @@ object Korean : Strings() {
     override val shareEmpty = "추가할 글이 없어요"
     override val shareNotConnected = "먼저 Tidy 앱에서 Dropbox를 연결해 주세요"
     override fun shareAdded(n: Int) = "받은편지함에 ${n}개 추가했어요"
+    override fun widgetLeft(n: Int) = "남은 $n"
+    override val widgetConnect = "Tidy 앱에서 Dropbox를 연결해 주세요"
+    override val widgetAdd = "할 일 추가"
+    override val widgetCheck = "완료"
 }
 
 object English : Strings() {
@@ -263,6 +273,10 @@ object English : Strings() {
     override val shareEmpty = "Nothing to add"
     override val shareNotConnected = "Connect Dropbox in the Tidy app first"
     override fun shareAdded(n: Int) = "Added $n to the inbox"
+    override fun widgetLeft(n: Int) = "$n left"
+    override val widgetConnect = "Open Tidy to connect Dropbox"
+    override val widgetAdd = "Add a task"
+    override val widgetCheck = "Done"
 }
 
 object Chinese : Strings() {
@@ -329,6 +343,10 @@ object Chinese : Strings() {
     override val shareEmpty = "没有可添加的内容"
     override val shareNotConnected = "请先在 Tidy 应用中连接 Dropbox"
     override fun shareAdded(n: Int) = "已向收件箱添加 $n 项"
+    override fun widgetLeft(n: Int) = "剩余 $n"
+    override val widgetConnect = "请在 Tidy 中连接 Dropbox"
+    override val widgetAdd = "添加任务"
+    override val widgetCheck = "完成"
 }
 
 object Japanese : Strings() {
@@ -395,6 +413,10 @@ object Japanese : Strings() {
     override val shareEmpty = "追加する内容がありません"
     override val shareNotConnected = "先にTidyアプリで Dropbox に接続してください"
     override fun shareAdded(n: Int) = "受信箱に $n 件追加しました"
+    override fun widgetLeft(n: Int) = "残り $n"
+    override val widgetConnect = "Tidy アプリで Dropbox に接続してください"
+    override val widgetAdd = "タスクを追加"
+    override val widgetCheck = "完了"
 }
 
 val LocalStrings = staticCompositionLocalOf<Strings> { Korean }
