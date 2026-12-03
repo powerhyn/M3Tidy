@@ -7,11 +7,13 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private let model: AppModel
     private let floating: FloatingPanelController
     private let quickAdd: QuickAddPanelController
+    private let settings: SettingsWindowController
 
-    init(model: AppModel, floating: FloatingPanelController, quickAdd: QuickAddPanelController) {
+    init(model: AppModel, floating: FloatingPanelController, quickAdd: QuickAddPanelController, settings: SettingsWindowController) {
         self.model = model
         self.floating = floating
         self.quickAdd = quickAdd
+        self.settings = settings
         super.init()
         let menu = NSMenu()
         menu.delegate = self
@@ -27,10 +29,10 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         // 남은 할 일이 있으면 아이콘 옆에 빨간 배지로 개수를 적는다.
         button.image = Self.icon(alert: hasIssue, count: remaining)
         button.toolTip = switch (hasIssue, pending, remaining) {
-        case (true, _, _): "불렛저널 · 확인할 문제가 있어요"
-        case (_, true, _): "불렛저널 · 아침 정리 전"
-        case (_, _, 0): "불렛저널 · 오늘 할 일을 다 했어요"
-        default: "불렛저널 · 남은 할 일 \(remaining)개"
+        case (true, _, _): L("불렛저널 · 확인할 문제가 있어요")
+        case (_, true, _): L("불렛저널 · 아침 정리 전")
+        case (_, _, 0): L("불렛저널 · 오늘 할 일을 다 했어요")
+        default: L("불렛저널 · 남은 할 일 %d개", remaining)
         }
     }
 
@@ -42,7 +44,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     }
 
     private static func icon(alert: Bool, count: Int) -> NSImage {
-        let base = NSImage(systemSymbolName: "checklist", accessibilityDescription: "불렛저널")!
+        let base = NSImage(systemSymbolName: "checklist", accessibilityDescription: L("불렛저널"))!
         guard alert || count > 0 else {
             base.isTemplate = true
             return base
@@ -86,14 +88,14 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         menu.removeAllItems()
         let option = NSEvent.modifierFlags.contains(.option)
 
-        add(menu, floating.isVisible ? "플로팅 창 숨기기" : "플로팅 창 보이기") { [weak self] in self?.floating.toggleVisible() }
-        add(menu, "빠른 추가…") { [weak self] in self?.quickAdd.show() }
-        let review = add(menu, "지금 아침 정리") { [weak self] in self?.model.startReviewNow() }
+        add(menu, floating.isVisible ? L("플로팅 창 숨기기") : L("플로팅 창 보이기")) { [weak self] in self?.floating.toggleVisible() }
+        add(menu, L("빠른 추가…")) { [weak self] in self?.quickAdd.show() }
+        let review = add(menu, L("지금 아침 정리")) { [weak self] in self?.model.startReviewNow() }
         review.isEnabled = model.isReviewPending && model.review == nil
         menu.addItem(.separator())
 
         if !model.conflictCopies.isEmpty {
-            add(menu, "⚠️ 충돌 사본 \(model.conflictCopies.count)개") { [weak self] in
+            add(menu, "⚠️ " + L("충돌 사본 %d개", model.conflictCopies.count)) { [weak self] in
                 guard let self else { return }
                 NSWorkspace.shared.open(self.model.folderURL)
             }
@@ -103,27 +105,28 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         }
         addSyncItems(menu)
         menu.addItem(.separator())
-        add(menu, "할 일 폴더 열기") { [weak self] in
+        add(menu, L("할 일 폴더 열기")) { [weak self] in
             guard let self else { return }
             NSWorkspace.shared.open(self.model.folderURL)
         }
+        add(menu, L("설정…")) { [weak self] in self?.settings.show() }
 
         if option {
             menu.addItem(.separator())
             let header = NSMenuItem(title: "디버그 (기록일 +\(model.debugDayOffset)일 · \(model.today))", action: nil, keyEquivalent: "")
             header.isEnabled = false
             menu.addItem(header)
-            add(menu, "날짜 하루 넘기기") { [weak self] in self?.model.debugAdvanceDay() }
+            add(menu, L("날짜 하루 넘기기")) { [weak self] in self?.model.debugAdvanceDay() }
         }
 
         menu.addItem(.separator())
-        add(menu, "불렛저널 종료") { NSApp.terminate(nil) }
+        add(menu, L("불렛저널 종료")) { NSApp.terminate(nil) }
     }
 
     private func addSyncItems(_ menu: NSMenu) {
         guard let sync = model.sync else { return }
         if !sync.isConnected {
-            let item = add(menu, sync.status == .connecting ? "Dropbox 연결 중…" : "Dropbox 연결…") { sync.connect() }
+            let item = add(menu, sync.status == .connecting ? L("Dropbox 연결 중…") : L("Dropbox 연결…")) { sync.connect() }
             item.isEnabled = sync.status != .connecting
             return
         }
@@ -131,11 +134,11 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         header.isEnabled = false
         menu.addItem(header)
         if sync.status == .authExpired {
-            add(menu, "Dropbox 다시 연결…") { sync.connect() }
+            add(menu, L("Dropbox 다시 연결…")) { sync.connect() }
         } else {
-            add(menu, "지금 동기화") { Task { _ = await sync.syncNow() } }
+            add(menu, L("지금 동기화")) { Task { _ = await sync.syncNow() } }
         }
-        add(menu, "Dropbox 연결 해제") { sync.disconnect() }
+        add(menu, L("Dropbox 연결 해제")) { sync.disconnect() }
     }
 
     @discardableResult

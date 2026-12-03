@@ -215,15 +215,15 @@ struct FloatingView: View {
     private var expandedList: some View {
         VStack(alignment: .leading, spacing: FloatingPanelController.sectionGap) {
             banners
-            AddField(placeholder: "할 일 추가", text: $newText) {
-                model.addTask(newText)
+            DueAddField(placeholder: L("할 일 추가"), text: $newText, today: model.today) { text, due in
+                model.addTask(text, dueDate: due)
                 newText = ""
             }
             TaskSection(model: model, date: model.displayDate, document: model.displayDocument, showCompleted: $showCompleted) {
                 model.prefs.hideCompleted = !showCompleted
             }
             if !isToday && !model.todayDocument.tasks.isEmpty {
-                SectionLabel(text: "오늘 미리 적은 일", symbol: "sun.max", color: Theme.warning)
+                SectionLabel(text: L("오늘 미리 적은 일"), symbol: "sun.max", color: Theme.warning)
                 TaskSection(model: model, date: model.today, document: model.todayDocument, showCompleted: $showCompleted) {
                     model.prefs.hideCompleted = !showCompleted
                 }
@@ -241,7 +241,7 @@ struct FloatingView: View {
         let shown = Array(open.prefix(FloatingPanelController.compactCount))
         return VStack(alignment: .leading, spacing: FloatingPanelController.rowGap) {
             if open.isEmpty {
-                Label("모두 끝냈어요!", systemImage: "party.popper")
+                Label(L("모두 끝냈어요!"), systemImage: "party.popper")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Theme.success)
                     .frame(maxWidth: .infinity, minHeight: FloatingPanelController.compactRowHeight)
@@ -253,7 +253,7 @@ struct FloatingView: View {
                 Button {
                     setCollapsed(false)
                 } label: {
-                    Text("+\(open.count - shown.count)개 더 보기")
+                    Text(L("+%d개 더 보기", open.count - shown.count))
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Theme.textSecondary)
                         .frame(height: FloatingPanelController.compactMoreHeight)
@@ -274,15 +274,15 @@ struct FloatingView: View {
     private var collapsedHeader: some View {
         HStack(spacing: 8) {
             AppBadge(size: 22)
-            Text("남은 \(openCount)").font(.system(size: 14, weight: .semibold))
+            Text(L("남은 %d", openCount)).font(.system(size: 14, weight: .semibold))
             if !model.inbox.items.isEmpty {
-                Chip(text: "받은편지함 \(model.inbox.items.count)", color: Theme.inbox, symbol: "tray")
+                Chip(text: L("받은편지함 %d", model.inbox.items.count), color: Theme.inbox, symbol: "tray")
             }
             if model.hasIssue {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.accent)
             }
             Spacer()
-            IconButton(symbol: "chevron.down", help: "펼치기") { setCollapsed(false) }
+            IconButton(symbol: "chevron.down", help: L("펼치기")) { setCollapsed(false) }
         }
         .frame(height: FloatingPanelController.compactHeaderHeight)
         .padding(.horizontal, FloatingPanelController.edge)
@@ -295,16 +295,16 @@ struct FloatingView: View {
             HStack(spacing: 10) {
                 AppBadge(size: 26)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(isToday ? "오늘" : "정리 전").font(.system(size: 16, weight: .bold))
+                    Text(isToday ? L("오늘") : L("정리 전")).font(.system(size: 16, weight: .bold))
                     Text(model.displayDate.longLabel).font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                 }
                 Spacer()
-                IconButton(symbol: "chevron.up", help: "접기") { setCollapsed(true) }
+                IconButton(symbol: "chevron.up", help: L("접기")) { setCollapsed(true) }
             }
             HStack(spacing: 0) {
-                miniStat("\(openCount)", "남음", Theme.accent)
-                miniStat("\(doneCount)", "완료", Theme.success)
-                miniStat("\(model.inbox.items.count)", "받은편지함", model.inbox.items.isEmpty ? Theme.textTertiary : Theme.inbox)
+                miniStat("\(openCount)", L("남음"), Theme.accent)
+                miniStat("\(doneCount)", L("완료"), Theme.success)
+                miniStat("\(model.inbox.items.count)", L("받은편지함"), model.inbox.items.isEmpty ? Theme.textTertiary : Theme.inbox)
             }
             .padding(.vertical, 10)
             .background(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous).fill(Theme.card))
@@ -334,16 +334,16 @@ struct FloatingView: View {
         if let end = model.snoozeEnds, model.isReviewPending, model.review == nil {
             TimelineView(.periodic(from: .now, by: 30)) { context in
                 let minutes = max(0, Int(end.timeIntervalSince(context.date) / 60) + 1)
-                Banner(symbol: "clock", text: "정리 대기 중 · \(minutes)분 남음", color: Theme.warning,
-                       action: ("지금 정리", { model.startReviewNow() }))
+                Banner(symbol: "clock", text: L("정리 대기 중 · %d분 남음", minutes), color: Theme.warning,
+                       action: (L("지금 정리"), { model.startReviewNow() }))
             }
         } else if model.isReviewPending, model.review == nil {
-            Banner(symbol: "sunrise", text: "새 날이에요. 다음 잠금 해제 때 정리해요.", color: Theme.carried,
-                   action: ("지금 정리", { model.startReviewNow() }))
+            Banner(symbol: "sunrise", text: L("새 날이에요. 다음 잠금 해제 때 정리해요."), color: Theme.carried,
+                   action: (L("지금 정리"), { model.startReviewNow() }))
         }
         if !model.conflictCopies.isEmpty {
-            Banner(symbol: "exclamationmark.triangle.fill", text: "충돌 사본 \(model.conflictCopies.count)개: \(model.conflictCopies.joined(separator: ", "))", color: Theme.accent,
-                   action: ("폴더 열기", { NSWorkspace.shared.open(model.folderURL) }))
+            Banner(symbol: "exclamationmark.triangle.fill", text: L("충돌 사본 %d개: %@", model.conflictCopies.count, model.conflictCopies.joined(separator: ", ")), color: Theme.accent,
+                   action: (L("폴더 열기"), { NSWorkspace.shared.open(model.folderURL) }))
         }
         if let sync = model.sync, sync.hasIssue {
             let retry: () -> Void = {
@@ -354,7 +354,7 @@ struct FloatingView: View {
                 }
             }
             Banner(symbol: "exclamationmark.icloud.fill", text: sync.statusText, color: Theme.accent,
-                   action: (sync.status == .authExpired ? "다시 연결" : "다시 시도", retry))
+                   action: (sync.status == .authExpired ? L("다시 연결") : L("다시 시도"), retry))
         }
         if let error = model.errorMessage {
             Banner(symbol: "exclamationmark.circle.fill", text: error, color: Theme.accent, action: nil)
@@ -369,7 +369,7 @@ struct FloatingView: View {
                 withAnimation(.easeOut(duration: 0.15)) { showInbox.toggle() }
             } label: {
                 HStack(spacing: 6) {
-                    SectionLabel(text: "받은편지함 \(model.inbox.items.count)", symbol: "tray.and.arrow.down", color: Theme.inbox)
+                    SectionLabel(text: L("받은편지함 %d", model.inbox.items.count), symbol: "tray.and.arrow.down", color: Theme.inbox)
                     Image(systemName: showInbox ? "chevron.down" : "chevron.right")
                         .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(Theme.textTertiary)
@@ -380,18 +380,19 @@ struct FloatingView: View {
             .buttonStyle(.plain)
 
             if showInbox {
-                ForEach(Array(model.inbox.items.enumerated()), id: \.offset) { _, item in
+                ForEach(Array(TaskOrdering.sorted(model.inbox.items, due: \.dueDate).enumerated()), id: \.offset) { _, item in
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 10) {
                             CheckCircle(isOn: false, color: Theme.inbox, size: 18)
                             Text(item.text).font(.system(size: 13))
                             Spacer(minLength: 0)
+                            if let due = item.dueDate { DueChip(due: due, today: model.today) }
                         }
                         HStack(spacing: 6) {
-                            Button("오늘에 추가") { model.processInbox(item, .addToday) }.buttonStyle(.pill(.primary))
-                            Button("완료") { model.processInbox(item, .markDone) }.buttonStyle(.pill)
+                            Button(L("오늘에 추가")) { model.processInbox(item, .addToday) }.buttonStyle(.pill(.primary))
+                            Button(L("완료")) { model.processInbox(item, .markDone) }.buttonStyle(.pill)
                             Spacer()
-                            Button("삭제") { model.processInbox(item, .delete) }.buttonStyle(.pill(.ghost))
+                            Button(L("삭제")) { model.processInbox(item, .delete) }.buttonStyle(.pill(.ghost))
                         }
                         .controlSize(.small)
                     }
@@ -444,20 +445,23 @@ private struct TaskSection: View {
     @State private var editingID: UUID?
     @State private var editText = ""
     @State private var hoveredID: UUID?
+    /// 달력을 펼쳐 마감 날짜를 고르는 중인 항목.
+    @State private var pickingDueID: UUID?
 
     var body: some View {
         let entries = document.taskEntries
-        let open = entries.filter { !$0.item.isDone }
+        // 마감 없는 일(ASAP)이 먼저 적은 순서대로, 그다음 마감이 가까운 순서.
+        let open = TaskOrdering.sorted(entries.filter { !$0.item.isDone }) { $0.item.dueDate }
         let done = entries.filter { $0.item.isDone }
         VStack(alignment: .leading, spacing: 6) {
             if entries.isEmpty {
-                Text("할 일이 없어요. 위에서 추가해 보세요.")
+                Text(L("할 일이 없어요. 위에서 추가해 보세요."))
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.textSecondary)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
             } else if open.isEmpty {
-                Label("모두 끝냈어요!", systemImage: "party.popper")
+                Label(L("모두 끝냈어요!"), systemImage: "party.popper")
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(Theme.success)
                     .frame(maxWidth: .infinity)
@@ -471,7 +475,7 @@ private struct TaskSection: View {
                     onToggleCompleted()
                 } label: {
                     HStack(spacing: 6) {
-                        Text("완료됨 \(done.count)").font(.system(size: 12, weight: .semibold))
+                        Text(L("완료됨 %d", done.count)).font(.system(size: 12, weight: .semibold))
                         Image(systemName: showCompleted ? "chevron.down" : "chevron.right").font(.system(size: 10, weight: .bold))
                         Spacer()
                     }
@@ -485,7 +489,22 @@ private struct TaskSection: View {
         }
     }
 
+    /// 한 줄 + (마감 날짜를 고르는 중이면) 그 아래 펼친 달력.
     private func row(_ entry: DayDocument.Entry) -> some View {
+        VStack(spacing: 6) {
+            rowContent(entry)
+            if pickingDueID == entry.id {
+                DuePicker(
+                    due: Binding(get: { entry.item.dueDate }, set: { model.setDueDate(entry, to: $0, on: date) }),
+                    today: model.today,
+                    onDone: { pickingDueID = nil }
+                )
+                .card(padding: 10)
+            }
+        }
+    }
+
+    private func rowContent(_ entry: DayDocument.Entry) -> some View {
         let item = entry.item
         return HStack(alignment: .center, spacing: 10) {
             Button {
@@ -516,12 +535,27 @@ private struct TaskSection: View {
                         editingID = entry.id
                     }
                     .contextMenu {
-                        Button("수정") {
+                        Button(L("수정")) {
                             editText = item.text
                             editingID = entry.id
                         }
-                        Button("삭제", role: .destructive) { model.delete(entry, on: date) }
+                        Menu(L("마감 날짜")) {
+                            Button(L("오늘")) { model.setDueDate(entry, to: model.today, on: date) }
+                            Button(L("내일")) { model.setDueDate(entry, to: model.today.adding(days: 1), on: date) }
+                            Button(L("일주일 뒤")) { model.setDueDate(entry, to: model.today.adding(days: 7), on: date) }
+                            Button(L("날짜 고르기…")) { pickingDueID = entry.id }
+                            if item.dueDate != nil {
+                                Divider()
+                                Button(L("마감 없애기 (ASAP)")) { model.setDueDate(entry, to: nil, on: date) }
+                            }
+                        }
+                        Divider()
+                        Button(L("삭제"), role: .destructive) { model.delete(entry, on: date) }
                     }
+            }
+            if let due = item.dueDate, !item.isDone {
+                DueChip(due: due, today: model.today)
+                    .onTapGesture { pickingDueID = pickingDueID == entry.id ? nil : entry.id }
             }
             if item.carryCount > 0 {
                 Chip(text: "↻\(item.carryCount)", color: item.isOverMigrated ? Theme.accent : Theme.textSecondary)
@@ -554,13 +588,16 @@ private struct CompactRow: View {
                 CheckCircle(isOn: false, color: item.isOverMigrated ? Theme.accent : Theme.textTertiary, size: 17)
             }
             .buttonStyle(.plain)
-            .help("완료")
+            .help(L("완료"))
             Text(item.text)
                 .font(.system(size: 13))
                 .foregroundStyle(item.isOverMigrated ? Theme.accent : Theme.text)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            if let due = item.dueDate {
+                DueChip(due: due, today: model.today)
+            }
             if item.carryCount > 0 {
                 Chip(text: "↻\(item.carryCount)", color: item.isOverMigrated ? Theme.accent : Theme.textSecondary)
             }

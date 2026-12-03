@@ -64,22 +64,22 @@ final class SyncCoordinator {
 
     var statusText: String {
         switch status {
-        case .disconnected: "Dropbox 연결 안 됨"
-        case .connecting: "Dropbox 연결 중… (브라우저에서 승인해 주세요)"
-        case .syncing: "동기화 중…"
+        case .disconnected: L("Dropbox 연결 안 됨")
+        case .connecting: L("Dropbox 연결 중… (브라우저에서 승인해 주세요)")
+        case .syncing: L("동기화 중…")
         case .idle:
-            if let lastSync { "동기화됨 · \(Self.relative(lastSync))" } else { "동기화 대기" }
-        case .offline(let since): "오프라인 · \(Self.relative(since))부터"
-        case .authExpired: "Dropbox 로그인이 만료됐어요"
-        case .error(let message): "동기화 문제: \(message)"
+            if let lastSync { L("동기화됨 · %@", Self.relative(lastSync)) } else { L("동기화 대기") }
+        case .offline(let since): L("오프라인 · %@부터", Self.relative(since))
+        case .authExpired: L("Dropbox 로그인이 만료됐어요")
+        case .error(let message): L("동기화 문제: %@", message)
         }
     }
 
     private static func relative(_ date: Date) -> String {
         let seconds = Int(Date().timeIntervalSince(date))
-        if seconds < 60 { return "방금" }
-        if seconds < 3600 { return "\(seconds / 60)분 전" }
-        return "\(seconds / 3600)시간 전"
+        if seconds < 60 { return L("방금") }
+        if seconds < 3600 { return L("%d분 전", seconds / 60) }
+        return L("%d시간 전", seconds / 3600)
     }
 
     // MARK: 연결
@@ -96,7 +96,7 @@ final class SyncCoordinator {
             } catch {
                 status = engine == nil ? .disconnected : status
                 let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-                Notifier.post(id: "dropbox-connect", title: "Dropbox에 연결하지 못했어요", body: message)
+                Notifier.post(id: "dropbox-connect", title: L("Dropbox에 연결하지 못했어요"), body: message)
             }
         }
     }
@@ -192,7 +192,7 @@ final class SyncCoordinator {
         } catch RemoteError.unauthorized {
             status = .authExpired
         } catch RemoteError.rateLimited(let retryAfter) {
-            status = .error("요청이 많아 잠시 쉬어요")
+            status = .error(L("요청이 많아 잠시 쉬어요"))
             scheduleSync(after: retryAfter)
         } catch {
             status = .error(Self.describe(error))
@@ -270,21 +270,21 @@ final class SyncCoordinator {
     private func notifyIfNeeded() {
         let issue: (String, String)?
         switch status {
-        case .authExpired: issue = ("auth", "Dropbox 로그인이 만료됐어요. 메뉴에서 다시 연결해 주세요.")
+        case .authExpired: issue = ("auth", L("Dropbox 로그인이 만료됐어요. 메뉴에서 다시 연결해 주세요."))
         case .error(let message): issue = ("error", message)
-        case .offline where hasIssue: issue = ("offline", "30분 넘게 Dropbox와 동기화하지 못했어요.")
+        case .offline where hasIssue: issue = ("offline", L("30분 넘게 Dropbox와 동기화하지 못했어요."))
         default: issue = nil
         }
         guard let (kind, body) = issue, notifiedIssue != kind else { return }
         notifiedIssue = kind
-        Notifier.post(id: "sync-\(kind)", title: "불렛저널 동기화 문제", body: body)
+        Notifier.post(id: "sync-\(kind)", title: L("불렛저널 동기화 문제"), body: body)
     }
 
     private static func describe(_ error: Error) -> String {
         switch error {
-        case RemoteError.conflict: "다른 기기와 동시에 고쳐서 합치지 못했어요"
-        case RemoteError.notFound: "Dropbox에서 파일을 찾지 못했어요"
-        case RemoteError.invalidPath: "잘못된 경로"
+        case RemoteError.conflict: L("다른 기기와 동시에 고쳐서 합치지 못했어요")
+        case RemoteError.notFound: L("Dropbox에서 파일을 찾지 못했어요")
+        case RemoteError.invalidPath: L("잘못된 경로")
         case RemoteError.other(let message): message
         default: (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }

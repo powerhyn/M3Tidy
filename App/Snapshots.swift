@@ -14,6 +14,9 @@ enum Snapshots {
         try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
         NSApplication.shared.setActivationPolicy(.prohibited)
 
+        if let code = ProcessInfo.processInfo.environment["BULLET_SNAPSHOT_LANG"], let language = AppLanguage(rawValue: code) {
+            LanguageStore.shared.setTemporarily(language)
+        }
         let today = JournalClock().journalDate(for: Date())
         let yesterday = today.adding(days: -1)
 
@@ -21,7 +24,7 @@ enum Snapshots {
             var session = ReviewSession(
                 today: today,
                 lastDay: (yesterday, DayDocument(parsing: """
-                - [ ] 분기 보고서 초안 작성 (↻2)
+                - [ ] 분기 보고서 초안 작성 📅 \(today.adding(days: 2)) (↻2)
                 - [x] 치과 예약 전화
                 - [ ] 오래 묵은 블로그 글 정리 (↻4)
                 - [ ] 세탁소에서 코트 찾기
@@ -34,6 +37,7 @@ enum Snapshots {
                 try? session.decide(2, .migrate(text: "세탁소에서 코트 찾기"))
                 try? session.decide(4, .addToday)
                 session.addNew("운동 30분")
+                session.addNew("연말 정산 서류 제출", dueDate: today.adding(days: 9))
             }
             let model = ReviewModel(session: session, existingToday: [], threshold: 0.8, offline: false, canSnooze: true)
             model.mode = mode
@@ -53,15 +57,17 @@ enum Snapshots {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("bullet-snapshot-\(UUID().uuidString)")
         if let f = try? JournalFolder(root: folder) {
             try? f.write(JournalRepository.fileName(for: today), """
-            - [ ] 분기 보고서 초안 작성 (↻3)
-            - [ ] 세탁소에서 코트 찾기 (↻1)
+            - [ ] 분기 보고서 초안 작성 📅 \(today.adding(days: 3)) (↻3)
+            - [ ] 세탁소에서 코트 찾기 📅 \(today) (↻1)
             - [ ] 운동 30분
-            - [ ] 은행 앱으로 자동이체 변경
+            - [ ] 은행 앱으로 자동이체 변경 📅 \(today.adding(days: -1))
+            - [ ] 연말 정산 서류 제출 📅 \(today.adding(days: 12))
+            - [ ] 이메일 답장
             - [x] 우유 사기
             - [x] 엄마한테 전화
 
             """)
-            try? f.write(JournalRepository.inboxFileName, "- 택배 반품 신청\n")
+            try? f.write(JournalRepository.inboxFileName, "- 택배 반품 신청 📅 \(today.adding(days: 1))\n")
         }
         var state = ReviewScheduleState()
         state.markCompleted(on: today)
@@ -73,6 +79,16 @@ enum Snapshots {
                 renderFloating(app: app, collapsed: collapsed, dark: dark,
                                to: out.appendingPathComponent(collapsed ? "floating-collapsed-\(suffix).png" : "floating-\(suffix).png"))
             }
+        }
+        for dark in [false, true] {
+            let suffix = dark ? "dark" : "light"
+            let quick = QuickAddPanelController.State()
+            quick.text = "치과 예약"
+            quick.today = today
+            quick.due = today.adding(days: 4)
+            quick.picking = true
+            render(QuickAddView(state: quick, onSubmit: {}, onCancel: {}, onContentHeight: { _ in }), size: NSSize(width: 560, height: 420), dark: dark, to: out.appendingPathComponent("quickadd-\(suffix).png"))
+            render(SettingsView(model: app), size: NSSize(width: 460, height: 330), dark: dark, to: out.appendingPathComponent("settings-\(suffix).png"))
         }
         try? FileManager.default.removeItem(at: folder)
         print("스냅샷 저장: \(out.path)")

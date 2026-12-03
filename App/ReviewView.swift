@@ -13,9 +13,9 @@ struct ReviewView: View {
 
         var title: String {
             switch self {
-            case .carried: "못 끝낸 일"
-            case .scheduled: "예정된 일"
-            case .inbox: "받은편지함"
+            case .carried: L("못 끝낸 일")
+            case .scheduled: L("예정된 일")
+            case .inbox: L("받은편지함")
             }
         }
 
@@ -74,11 +74,11 @@ private struct Sidebar: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
                 AppBadge(size: 30)
-                Text("불렛저널").font(.system(size: 17, weight: .bold))
+                Text(L("불렛저널")).font(.system(size: 17, weight: .bold))
             }
             .padding(.bottom, 32)
 
-            Text("좋은 아침이에요").font(.system(size: 13)).foregroundStyle(Theme.textSecondary)
+            Text(L("좋은 아침이에요")).font(.system(size: 13)).foregroundStyle(Theme.textSecondary)
             Text(model.today.longLabel).font(.system(size: 22, weight: .bold)).padding(.top, 2)
 
             HStack(spacing: 14) {
@@ -88,9 +88,9 @@ private struct Sidebar: View {
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(model.session.canStartDay ? "정리 완료" : "정리 중")
+                    Text(model.session.canStartDay ? L("정리 완료") : L("정리 중"))
                         .font(.system(size: 14, weight: .semibold))
-                    Text(model.session.canStartDay ? "오늘을 시작할 수 있어요" : "남은 항목 \(model.session.undecidedCount)개")
+                    Text(model.session.canStartDay ? L("오늘을 시작할 수 있어요") : L("남은 항목 %d개", model.session.undecidedCount))
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.textSecondary)
                 }
@@ -131,7 +131,7 @@ private struct Sidebar: View {
             Spacer()
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("오늘로 옮기려면 원문을 보고 직접 다시 적어야 해요. 다시 적을 가치가 없는 일이라면 지우세요.")
+                Text(L("오늘로 옮기려면 원문을 보고 직접 다시 적어야 해요. 다시 적을 가치가 없는 일이라면 지우세요."))
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -139,7 +139,7 @@ private struct Sidebar: View {
                     Button {
                         model.snooze()
                     } label: {
-                        Label("급한 일이 있어요 · 1시간 뒤 다시", systemImage: "clock.arrow.circlepath")
+                        Label(L("급한 일이 있어요 · 1시간 뒤 다시"), systemImage: "clock.arrow.circlepath")
                     }
                     .buttonStyle(.pill(.ghost))
                     .padding(.leading, -12)
@@ -168,7 +168,7 @@ private struct CenterColumn: View {
                 .padding(.bottom, 24)
 
             if model.offline {
-                Label("오프라인이에요. 폰에서 넣은 항목이 빠졌을 수 있어요.", systemImage: "wifi.slash")
+                Label(L("오프라인이에요. 폰에서 넣은 항목이 빠졌을 수 있어요."), systemImage: "wifi.slash")
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.warning)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -183,8 +183,8 @@ private struct CenterColumn: View {
                         if model.candidates.isEmpty {
                             VStack(spacing: 10) {
                                 Image(systemName: "sun.max.fill").font(.system(size: 40)).foregroundStyle(Theme.warning)
-                                Text("정리할 일이 없어요").font(.system(size: 17, weight: .semibold))
-                                Text("오른쪽에 오늘 할 일을 적고 시작해요.").foregroundStyle(Theme.textSecondary)
+                                Text(L("정리할 일이 없어요")).font(.system(size: 17, weight: .semibold))
+                                Text(L("오른쪽에 오늘 할 일을 적고 시작해요.")).foregroundStyle(Theme.textSecondary)
                             }
                             .frame(maxWidth: .infinity)
                             .padding(.top, 80)
@@ -218,13 +218,13 @@ private struct CenterColumn: View {
         let over = model.candidates.filter(\.isOverMigrated).count
         let todayCount = model.existingToday.count + model.plannedToday.count + model.session.newItems.count
         return HStack(spacing: 0) {
-            StatTile(value: "\(model.candidates.count)", label: "정리할 항목")
+            StatTile(value: "\(model.candidates.count)", label: L("정리할 항목"))
             divider
-            StatTile(value: "\(model.session.undecidedCount)", label: "남은 항목")
+            StatTile(value: "\(model.session.undecidedCount)", label: L("남은 항목"))
             divider
-            StatTile(value: "\(over)", label: "3번 넘게 옮긴 일", color: over > 0 ? Theme.accent : Theme.textTertiary)
+            StatTile(value: "\(over)", label: L("3번 넘게 옮긴 일"), color: over > 0 ? Theme.accent : Theme.textTertiary)
             divider
-            StatTile(value: "\(todayCount)", label: "오늘 할 일", color: Theme.success)
+            StatTile(value: "\(todayCount)", label: L("오늘 할 일"), color: Theme.success)
         }
         .padding(.vertical, 4)
         .card(padding: 16)
@@ -241,7 +241,7 @@ private struct CenterColumn: View {
                     .foregroundStyle(Theme.accent)
                     .font(.system(size: 13))
             } else {
-                Text(model.session.canStartDay ? "모두 정리했어요. 좋은 하루 보내세요!" : "모든 항목을 정리하면 시작할 수 있어요.")
+                Text(model.session.canStartDay ? L("모두 정리했어요. 좋은 하루 보내세요!") : L("모든 항목을 정리하면 시작할 수 있어요."))
                     .font(.system(size: 13))
                     .foregroundStyle(model.session.canStartDay ? Theme.success : Theme.textSecondary)
             }
@@ -250,7 +250,7 @@ private struct CenterColumn: View {
                 model.start()
             } label: {
                 HStack(spacing: 8) {
-                    Text("오늘 시작")
+                    Text(L("오늘 시작"))
                     Image(systemName: "arrow.right")
                 }
             }
@@ -313,15 +313,18 @@ private struct CandidateCard: View {
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 6) {
                     if candidate.carryCount > 0 {
-                        Chip(text: "\(candidate.carryCount)번 옮김", color: candidate.isOverMigrated ? Theme.accent : Theme.textSecondary, symbol: "arrow.uturn.forward")
+                        Chip(text: L("%d번 옮김", candidate.carryCount), color: candidate.isOverMigrated ? Theme.accent : Theme.textSecondary, symbol: "arrow.uturn.forward")
                     }
                     if case .scheduled(let date) = candidate.source {
                         Chip(text: date.shortLabel, color: Theme.scheduled, symbol: "calendar")
                     }
+                    if let due = candidate.dueDate {
+                        DueChip(due: due, today: model.today)
+                    }
                     if let decision {
                         Text(summary(decision)).font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                     } else if isRed {
-                        Text("쪼개거나, 지우거나, 날짜를 정해 보세요").font(.system(size: 12)).foregroundStyle(Theme.accent)
+                        Text(L("쪼개거나, 지우거나, 날짜를 정해 보세요")).font(.system(size: 12)).foregroundStyle(Theme.accent)
                     }
                 }
             }
@@ -368,26 +371,26 @@ private struct CandidateCard: View {
     @ViewBuilder
     private var buttons: some View {
         if decision != nil {
-            Button("되돌리기") { model.undo(candidate.id) }
+            Button(L("되돌리기")) { model.undo(candidate.id) }
                 .buttonStyle(.pill(.ghost))
         } else if candidate.source.isMigration {
             HStack(spacing: 6) {
-                Button("오늘로 옮기기") { model.mode = .migrate(candidate.id) }
+                Button(L("오늘로 옮기기")) { model.mode = .migrate(candidate.id) }
                     .buttonStyle(.pill(.primary))
-                Button("미루기") { model.mode = .postpone(candidate.id) }
+                Button(L("미루기")) { model.mode = .postpone(candidate.id) }
                     .buttonStyle(.pill)
-                Button("쪼개기") { model.mode = .split(candidate.id) }
+                Button(L("쪼개기")) { model.mode = .split(candidate.id) }
                     .buttonStyle(.pill)
-                Button("지우기") { model.decide(candidate.id, .drop) }
+                Button(L("지우기")) { model.decide(candidate.id, .drop) }
                     .buttonStyle(.pill(.ghost))
             }
         } else {
             HStack(spacing: 6) {
-                Button("오늘에 추가") { model.decide(candidate.id, .addToday) }
+                Button(L("오늘에 추가")) { model.decide(candidate.id, .addToday) }
                     .buttonStyle(.pill(.primary))
-                Button("완료") { model.decide(candidate.id, .markDone) }
+                Button(L("완료")) { model.decide(candidate.id, .markDone) }
                     .buttonStyle(.pill)
-                Button("삭제") { model.decide(candidate.id, .drop) }
+                Button(L("삭제")) { model.decide(candidate.id, .drop) }
                     .buttonStyle(.pill(.ghost))
             }
         }
@@ -395,12 +398,12 @@ private struct CandidateCard: View {
 
     private func summary(_ decision: ReviewDecision) -> String {
         switch decision {
-        case .migrate(let text): text == candidate.text ? "오늘로 옮김" : "오늘로 옮김 · \(text)"
-        case .postpone(let date): "\(date.shortLabel)로 미룸"
-        case .split(let parts): "쪼갬 · \(parts.joined(separator: " / "))"
-        case .addToday: "오늘에 추가함"
-        case .markDone: "완료로 기록함"
-        case .drop: candidate.source.isMigration ? "지움" : "삭제함"
+        case .migrate(let text): text == candidate.text ? L("오늘로 옮김") : L("오늘로 옮김 · %@", text)
+        case .postpone(let date): L("%@로 미룸", date.shortLabel)
+        case .split(let parts): L("쪼갬 · %@", parts.joined(separator: " / "))
+        case .addToday: L("오늘에 추가함")
+        case .markDone: L("완료로 기록함")
+        case .drop: candidate.source.isMigration ? L("지움") : L("삭제함")
         }
     }
 }
@@ -458,7 +461,7 @@ private struct PanelButtons: View {
 
     var body: some View {
         HStack {
-            Button("취소", action: onCancel).buttonStyle(.pill)
+            Button(L("취소"), action: onCancel).buttonStyle(.pill)
             Spacer()
             Button(confirm, action: onConfirm)
                 .buttonStyle(.pill(.primary))
@@ -475,28 +478,28 @@ private struct TodayPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            PanelHeader(title: "오늘 할 일", subtitle: model.today.longLabel, symbol: "sun.max.fill", color: Theme.warning)
+            PanelHeader(title: L("오늘 할 일"), subtitle: model.today.longLabel, symbol: "sun.max.fill", color: Theme.warning)
 
-            AddField(placeholder: "오늘 새로 생각난 일 추가", text: $newText) {
-                model.addNew(newText)
+            DueAddField(placeholder: L("오늘 새로 생각난 일 추가"), text: $newText, today: model.today) { text, due in
+                model.addNew(text, dueDate: due)
                 newText = ""
             }
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(Array(model.existingToday.enumerated()), id: \.offset) { _, item in
-                        row(item.text, done: item.isDone, carry: item.carryCount, note: "미리 적음", onRemove: nil)
+                        row(item.text, done: item.isDone, carry: item.carryCount, due: item.dueDate, note: L("미리 적음"), onRemove: nil)
                     }
                     ForEach(Array(model.plannedToday.enumerated()), id: \.offset) { _, item in
-                        row(item.text, done: item.isDone, carry: item.carry, note: nil, onRemove: nil)
+                        row(item.text, done: item.isDone, carry: item.carry, due: item.due, note: nil, onRemove: nil)
                     }
-                    ForEach(Array(model.session.newItems.enumerated()), id: \.offset) { index, text in
-                        row(text, done: false, carry: 0, note: "새로 추가", onRemove: { model.removeNew(at: index) })
+                    ForEach(Array(model.session.newItems.enumerated()), id: \.offset) { index, item in
+                        row(item.text, done: false, carry: 0, due: item.dueDate, note: L("새로 추가"), onRemove: { model.removeNew(at: index) })
                     }
                     if model.existingToday.isEmpty && model.plannedToday.isEmpty && model.session.newItems.isEmpty {
                         VStack(spacing: 8) {
                             Image(systemName: "list.bullet.clipboard").font(.system(size: 28)).foregroundStyle(Theme.textTertiary)
-                            Text("왼쪽 항목을 옮기거나 새로 적으면 여기에 쌓여요.")
+                            Text(L("왼쪽 항목을 옮기거나 새로 적으면 여기에 쌓여요."))
                                 .font(.system(size: 13))
                                 .foregroundStyle(Theme.textSecondary)
                                 .multilineTextAlignment(.center)
@@ -509,7 +512,7 @@ private struct TodayPanel: View {
         }
     }
 
-    private func row(_ text: String, done: Bool, carry: Int, note: String?, onRemove: (() -> Void)?) -> some View {
+    private func row(_ text: String, done: Bool, carry: Int, due: JournalDate?, note: String?, onRemove: (() -> Void)?) -> some View {
         HStack(spacing: 10) {
             CheckCircle(isOn: done, color: done ? Theme.success : Theme.textTertiary, size: 18)
             Text(text)
@@ -517,10 +520,11 @@ private struct TodayPanel: View {
                 .strikethrough(done, color: Theme.textTertiary)
                 .foregroundStyle(done ? Theme.textSecondary : Theme.text)
             Spacer(minLength: 4)
+            if let due, !done { DueChip(due: due, today: model.today) }
             if carry > 0 { Chip(text: "↻\(carry)", color: carry >= 3 ? Theme.accent : Theme.textSecondary) }
             if let note { Text(note).font(.system(size: 11)).foregroundStyle(Theme.textTertiary) }
             if let onRemove {
-                IconButton(symbol: "xmark", help: "빼기", color: Theme.textTertiary, action: onRemove)
+                IconButton(symbol: "xmark", help: L("빼기"), color: Theme.textTertiary, action: onRemove)
             }
         }
         .padding(.vertical, 8)
@@ -539,10 +543,10 @@ private struct MigratePanel: View {
             let passed = model.canMigrate(id)
             let ratio = model.ratio(id)
             VStack(alignment: .leading, spacing: 12) {
-                PanelHeader(title: "오늘로 옮기기", subtitle: passed ? "2단계 · 필요하면 다듬기" : "1단계 · 원문을 보고 다시 적기", symbol: "arrow.right")
+                PanelHeader(title: L("오늘로 옮기기"), subtitle: passed ? L("2단계 · 필요하면 다듬기") : L("1단계 · 원문을 보고 다시 적기"), symbol: "arrow.right")
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("원문").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.textSecondary)
+                    Text(L("원문")).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.textSecondary)
                     Text(candidate.text)
                         .font(.system(size: 18, weight: .medium))
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -550,10 +554,10 @@ private struct MigratePanel: View {
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("직접 다시 적기").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.textSecondary)
+                    Text(L("직접 다시 적기")).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.textSecondary)
                     NoPasteTextField(
                         text: Binding(get: { model.typedText(id) }, set: { model.setTyped(id, $0) }),
-                        placeholder: "위 문장을 보면서 적어 주세요",
+                        placeholder: L("위 문장을 보면서 적어 주세요"),
                         onSubmit: { model.migrate(id) }
                     )
                     .frame(minHeight: 44)
@@ -572,20 +576,20 @@ private struct MigratePanel: View {
                     }
                     .frame(height: 6)
                     if passed {
-                        Label("통과했어요. 자유롭게 다듬은 뒤 옮기세요.", systemImage: "checkmark.circle.fill")
+                        Label(L("통과했어요. 자유롭게 다듬은 뒤 옮기세요."), systemImage: "checkmark.circle.fill")
                             .font(.system(size: 13, weight: .medium))
                             .foregroundStyle(Theme.success)
                     } else {
-                        Text("원문과 \(Int(ratio * 100))% 일치 · \(Int(model.threshold * 100))% 이상이면 통과")
+                        Text(L("원문과 %d%% 일치 · %d%% 이상이면 통과", Int(ratio * 100), Int(model.threshold * 100)))
                             .font(.system(size: 13))
                             .foregroundStyle(Theme.textSecondary)
                     }
-                    Label("붙여넣기는 막혀 있어요", systemImage: "doc.on.clipboard")
+                    Label(L("붙여넣기는 막혀 있어요"), systemImage: "doc.on.clipboard")
                         .font(.system(size: 11))
                         .foregroundStyle(Theme.textTertiary)
                 }
 
-                PanelButtons(confirm: "옮기기  ⏎", enabled: passed, onCancel: { model.mode = .overview }, onConfirm: { model.migrate(id) })
+                PanelButtons(confirm: L("옮기기  ⏎"), enabled: passed, onCancel: { model.mode = .overview }, onConfirm: { model.migrate(id) })
             }
         }
     }
@@ -606,15 +610,15 @@ private struct PostponePanel: View {
         if let candidate = model.candidate(id) {
             let tomorrow = model.today.adding(days: 1)
             VStack(alignment: .leading, spacing: 12) {
-                PanelHeader(title: "미루기", subtitle: "그날 아침 정리에 다시 나와요", symbol: "calendar", color: Theme.scheduled)
+                PanelHeader(title: L("미루기"), subtitle: L("그날 아침 정리에 다시 나와요"), symbol: "calendar", color: Theme.scheduled)
                 Text(candidate.text)
                     .font(.system(size: 16, weight: .medium))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .card(padding: 12, fill: Theme.background)
                 HStack(spacing: 6) {
-                    quick("내일", tomorrow)
-                    quick("모레", model.today.adding(days: 2))
-                    quick("일주일 뒤", model.today.adding(days: 7))
+                    quick(L("내일"), tomorrow)
+                    quick(L("모레"), model.today.adding(days: 2))
+                    quick(L("일주일 뒤"), model.today.adding(days: 7))
                 }
                 MonthCalendar(
                     selection: Binding(get: { JournalDate(date: date) }, set: { date = $0.noon() }),
@@ -625,7 +629,7 @@ private struct PostponePanel: View {
                 Label(JournalDate(date: date).longLabel, systemImage: "calendar")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Theme.scheduled)
-                PanelButtons(confirm: "미루기", onCancel: { model.mode = .overview }, onConfirm: {
+                PanelButtons(confirm: L("미루기"), onCancel: { model.mode = .overview }, onConfirm: {
                     model.decide(id, .postpone(to: JournalDate(date: date)))
                 })
             }
@@ -647,23 +651,23 @@ private struct SplitPanel: View {
     var body: some View {
         if let candidate = model.candidate(id) {
             VStack(alignment: .leading, spacing: 12) {
-                PanelHeader(title: "쪼개기", subtitle: "바로 손댈 수 있는 작은 일로", symbol: "scissors", color: Theme.carried)
+                PanelHeader(title: L("쪼개기"), subtitle: L("바로 손댈 수 있는 작은 일로"), symbol: "scissors", color: Theme.carried)
                 Text(candidate.text)
                     .font(.system(size: 16, weight: .medium))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .card(padding: 12, fill: Theme.background)
-                Text("나눈 일은 각각 새 일로 오늘에 들어가요.")
+                Text(L("나눈 일은 각각 새 일로 오늘에 들어가요."))
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.textSecondary)
                 VStack(spacing: 8) {
                     ForEach(parts.indices, id: \.self) { index in
                         HStack(spacing: 10) {
                             CheckCircle(isOn: false, color: Theme.textTertiary, size: 18)
-                            TextField("작은 일 \(index + 1)", text: $parts[index])
+                            TextField(L("작은 일 %d", index + 1), text: $parts[index])
                                 .textFieldStyle(.plain)
                                 .font(.system(size: 14))
                             if parts.count > 1 {
-                                IconButton(symbol: "minus.circle", help: "빼기", color: Theme.textTertiary) { parts.remove(at: index) }
+                                IconButton(symbol: "minus.circle", help: L("빼기"), color: Theme.textTertiary) { parts.remove(at: index) }
                             }
                         }
                         .card(padding: 10)
@@ -672,10 +676,10 @@ private struct SplitPanel: View {
                 Button {
                     parts.append("")
                 } label: {
-                    Label("한 줄 더", systemImage: "plus")
+                    Label(L("한 줄 더"), systemImage: "plus")
                 }
                 .buttonStyle(.pill(.ghost))
-                PanelButtons(confirm: "쪼개기", onCancel: { model.mode = .overview }, onConfirm: {
+                PanelButtons(confirm: L("쪼개기"), onCancel: { model.mode = .overview }, onConfirm: {
                     model.decide(id, .split(parts.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }))
                 })
             }

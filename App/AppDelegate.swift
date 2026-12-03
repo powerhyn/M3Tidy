@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var reviewWindows: ReviewWindowController!
     private var quickAdd: QuickAddPanelController!
     private var statusItem: StatusItemController!
+    private var settings: SettingsWindowController!
     private var lifecycle: LifecycleMonitor!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -27,7 +28,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         floating = FloatingPanelController(model: model, prefs: prefs)
         reviewWindows = ReviewWindowController()
         quickAdd = QuickAddPanelController(model: model)
-        statusItem = StatusItemController(model: model, floating: floating, quickAdd: quickAdd)
+        settings = SettingsWindowController(model: model)
+        statusItem = StatusItemController(model: model, floating: floating, quickAdd: quickAdd, settings: settings)
 
         model.onPresentReview = { [weak self] review in
             self?.floating.hideTemporarily()
@@ -39,6 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.floating.restoreAfterReview()
         }
 
+        model.onDayStartChanged = { [weak self] in self?.lifecycle?.scheduleBoundary() }
         lifecycle = LifecycleMonitor(
             clock: { [weak self] in self?.model.clock ?? .init() },
             onActive: { [weak self] in self?.model.checkReview() },

@@ -1,4 +1,5 @@
 import AppKit
+import BulletCore
 import SwiftUI
 
 /// 전역 단축키로 여는 빠른 추가 창.
@@ -8,8 +9,13 @@ final class QuickAddPanelController: NSObject, NSWindowDelegate {
     @Observable
     final class State {
         var text = ""
+        var due: JournalDate?
+        var picking = false
+        var today = JournalDate(2000, 1, 1)
         var focusToken = 0
     }
+
+    static let rowHeight: CGFloat = 68
 
     private let panel: FloatingPanel
     private let state = State()
@@ -35,7 +41,12 @@ final class QuickAddPanelController: NSObject, NSWindowDelegate {
             panel.standardWindowButton(button)?.isHidden = true
         }
         panel.delegate = self
-        let host = NSHostingView(rootView: QuickAddView(state: state, onSubmit: { [weak self] in self?.submit() }, onCancel: { [weak self] in self?.hide() }))
+        let host = NSHostingView(rootView: QuickAddView(
+            state: state,
+            onSubmit: { [weak self] in self?.submit() },
+            onCancel: { [weak self] in self?.hide() },
+            onContentHeight: { [weak self] in self?.fitHeight(to: $0) }
+        ))
         host.sizingOptions = []
         panel.contentView = host
     }
@@ -48,6 +59,9 @@ final class QuickAddPanelController: NSObject, NSWindowDelegate {
             panel.setFrameOrigin(NSPoint(x: visible.midX - size.width / 2, y: visible.maxY - visible.height * 0.25))
         }
         state.text = ""
+        state.due = nil
+        state.picking = false
+        state.today = model.today
         panel.makeKeyAndOrderFront(nil)
         state.focusToken += 1
     }
@@ -57,9 +71,20 @@ final class QuickAddPanelController: NSObject, NSWindowDelegate {
     }
 
     private func submit() {
-        model.addTask(state.text)
+        model.addTask(state.text, dueDate: state.due)
         state.text = ""
+        state.due = nil
         hide()
+    }
+
+    /// 달력을 펼치면 아래로 늘어난다(위쪽 모서리는 그대로).
+    private func fitHeight(to height: CGFloat) {
+        let height = max(Self.rowHeight, height.rounded(.up))
+        guard abs(panel.frame.height - height) > 0.5 else { return }
+        var frame = panel.frame
+        frame.origin.y += frame.height - height
+        frame.size.height = height
+        panel.setFrame(frame, display: true)
     }
 
     func windowDidResignKey(_ notification: Notification) {
@@ -67,28 +92,43 @@ final class QuickAddPanelController: NSObject, NSWindowDelegate {
     }
 }
 
-private struct QuickAddView: View {
+struct QuickAddView: View {
     @Bindable var state: QuickAddPanelController.State
     let onSubmit: () -> Void
     let onCancel: () -> Void
+    let onContentHeight: (CGFloat) -> Void
     @FocusState private var focused: Bool
 
     var body: some View {
-        HStack(spacing: 12) {
-            AppBadge(size: 30)
-            TextField("오늘 할 일 추가", text: $state.text)
-                .textFieldStyle(.plain)
-                .font(.system(size: 20))
-                .foregroundStyle(Theme.text)
-                .focused($focused)
-                .onSubmit(onSubmit)
-                .onExitCommand(perform: onCancel)
-            Text("⏎ 저장 · esc 닫기")
-                .font(.system(size: 11))
-                .foregroundStyle(Theme.textTertiary)
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                AppBadge(size: 30)
+                TextField(L("오늘 할 일 추가"), text: $state.text)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 20))
+                    .foregroundStyle(Theme.text)
+                    .focused($focused)
+                    .onSubmit(onSubmit)
+                    .onExitCommand(perform: onCancel)
+                DueButton(due: state.due, today: state.today) { state.picking.toggle() }
+                Text(L("⏎ 저장 · esc 닫기"))
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.textTertiary)
+            }
+            .padding(.horizontal, 18)
+            .frame(height: QuickAddPanelController.rowHeight)
+            if state.picking {
+                DuePicker(due: $state.due, today: state.today) {
+                    state.picking = false
+                    focused = true
+                }
+                .padding(.horizontal, 18)
+                .padding(.bottom, 18)
+            }
         }
-        .padding(.horizontal, 18)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .fixedSize(horizontal: false, vertical: true)
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { onContentHeight($0) }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Theme.card)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.accentDecor).frame(height: 3) }
         .ignoresSafeArea()

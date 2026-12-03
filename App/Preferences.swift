@@ -22,8 +22,9 @@ final class Preferences {
         Self.appSupportURL.appendingPathComponent(subfolderName, isDirectory: true)
     }
 
+    /// 마지막으로 읽은 하루 시작 시각(원본은 할 일 폴더의 `설정.md`).
     var dayStartHour: Int {
-        get { defaults.object(forKey: "dayStartHour") as? Int ?? 6 }
+        get { defaults.object(forKey: "dayStartHour") as? Int ?? SharedSettings.defaultDayStartHour }
         set { defaults.set(newValue, forKey: "dayStartHour") }
     }
 

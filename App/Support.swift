@@ -16,22 +16,49 @@ extension JournalDate {
         calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))!
     }
 
-    private static let longFormatter: DateFormatter = {
+    /// 언어별 날짜 형식(템플릿을 그 언어 순서로 바꾼다). 한국어는 "12월 3일 (목)", "12/3 (목)".
+    private static func format(_ date: JournalDate, template: String, korean: String) -> String {
+        let language = AppLanguage.current
         let f = DateFormatter()
-        f.locale = Locale(identifier: "ko_KR")
-        f.dateFormat = "M월 d일 (E)"
-        return f
-    }()
+        f.locale = language.locale
+        f.calendar = language.calendar
+        if language == .ko {
+            f.dateFormat = korean
+        } else {
+            f.setLocalizedDateFormatFromTemplate(template)
+        }
+        return f.string(from: date.noon())
+    }
 
-    private static let shortFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "ko_KR")
-        f.dateFormat = "M/d (E)"
-        return f
-    }()
+    var longLabel: String { Self.format(self, template: "MMMMdEEE", korean: "M월 d일 (E)") }
+    var shortLabel: String { Self.format(self, template: "MdEEE", korean: "M/d (E)") }
+    /// 달력 머리줄: "2026년 12월", "December 2026".
+    var monthLabel: String { Self.format(self, template: "yMMMM", korean: "y년 M월") }
 
-    var longLabel: String { Self.longFormatter.string(from: noon()) }
-    var shortLabel: String { Self.shortFormatter.string(from: noon()) }
+    /// `other`까지 며칠 남았나(지났으면 음수).
+    func days(until other: JournalDate) -> Int {
+        Calendar.current.dateComponents([.day], from: noon(), to: other.noon()).day ?? 0
+    }
+}
+
+// MARK: - 마감 날짜 표시
+
+enum DueStyle {
+    case overdue, soon, later
+}
+
+extension JournalDate {
+    /// 마감 칩 문구: 오늘 · 내일 · D-N(일주일 안) · 날짜, 지났으면 "N일 지남".
+    func dueLabel(today: JournalDate) -> (text: String, style: DueStyle) {
+        let left = today.days(until: self)
+        switch left {
+        case ..<0: return (L("%d일 지남", -left), .overdue)
+        case 0: return (L("오늘까지"), .soon)
+        case 1: return (L("내일까지"), .soon)
+        case 2...6: return ("D-\(left)", .later)
+        default: return (shortLabel, .later)
+        }
+    }
 }
 
 // MARK: - 알림

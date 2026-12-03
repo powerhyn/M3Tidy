@@ -83,11 +83,11 @@ final class ReviewModel {
             mode = .overview
             onChange?(session)
         } catch ReviewError.emptyText {
-            errorMessage = "내용을 입력해 주세요."
+            errorMessage = L("내용을 입력해 주세요.")
         } catch ReviewError.dateNotInFuture {
-            errorMessage = "내일 이후 날짜를 골라 주세요."
+            errorMessage = L("내일 이후 날짜를 골라 주세요.")
         } catch {
-            errorMessage = "처리하지 못했어요."
+            errorMessage = L("처리하지 못했어요.")
         }
     }
 
@@ -96,8 +96,8 @@ final class ReviewModel {
         onChange?(session)
     }
 
-    func addNew(_ text: String) {
-        session.addNew(text)
+    func addNew(_ text: String, dueDate: JournalDate? = nil) {
+        session.addNew(text, dueDate: dueDate)
         onChange?(session)
     }
 
@@ -107,14 +107,14 @@ final class ReviewModel {
     }
 
     /// 오른쪽 "오늘" 미리보기에 보여 줄 항목.
-    var plannedToday: [(text: String, isDone: Bool, carry: Int)] {
-        var list: [(String, Bool, Int)] = []
+    var plannedToday: [(text: String, isDone: Bool, carry: Int, due: JournalDate?)] {
+        var list: [(String, Bool, Int, JournalDate?)] = []
         for c in candidates {
             switch session.decisions[c.id] {
-            case .migrate(let text): list.append((text, false, c.carryCount + 1))
-            case .split(let parts): list += parts.map { ($0, false, 0) }
-            case .addToday: list.append((c.text, false, 0))
-            case .markDone: list.append((c.text, true, 0))
+            case .migrate(let text): list.append((text, false, c.carryCount + 1, c.dueDate))
+            case .split(let parts): list += parts.map { ($0, false, 0, c.dueDate) }
+            case .addToday: list.append((c.text, false, 0, c.dueDate))
+            case .markDone: list.append((c.text, true, 0, c.dueDate))
             default: break
             }
         }

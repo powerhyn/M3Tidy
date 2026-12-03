@@ -22,11 +22,11 @@ enum DropboxAuthError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .cancelled: "로그인을 취소했어요."
-        case .timedOut: "5분 안에 로그인을 마치지 않았어요."
-        case .portInUse: "로그인 응답을 받을 포트(\(DropboxConfig.redirectPort))를 다른 프로그램이 쓰고 있어요."
-        case .denied(let reason): "Dropbox가 거절했어요: \(reason)"
-        case .badResponse(let reason): "Dropbox 응답을 이해하지 못했어요: \(reason)"
+        case .cancelled: L("로그인을 취소했어요.")
+        case .timedOut: L("5분 안에 로그인을 마치지 않았어요.")
+        case .portInUse: L("로그인 응답을 받을 포트(%d)를 다른 프로그램이 쓰고 있어요.", Int(DropboxConfig.redirectPort))
+        case .denied(let reason): L("Dropbox가 거절했어요: %@", reason)
+        case .badResponse(let reason): L("Dropbox 응답을 이해하지 못했어요: %@", reason)
         }
     }
 }
@@ -213,10 +213,10 @@ final class LoopbackReceiver: @unchecked Sendable {
     }
 
     private static func page(ok: Bool) -> String {
-        let title = ok ? "Dropbox에 연결했어요" : "연결하지 못했어요"
-        let body = ok ? "이 창을 닫고 불렛저널로 돌아가세요." : "불렛저널 메뉴에서 다시 시도해 주세요."
+        let title = ok ? L("Dropbox에 연결했어요") : L("연결하지 못했어요")
+        let body = ok ? L("이 창을 닫고 불렛저널로 돌아가세요.") : L("불렛저널 메뉴에서 다시 시도해 주세요.")
         return """
-        <!doctype html><html lang="ko"><head><meta charset="utf-8"><title>불렛저널</title>
+        <!doctype html><html><head><meta charset="utf-8"><title>\(L("불렛저널"))</title>
         <style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F3F4F6;color:#1F2329;font-family:-apple-system,"Apple SD Gothic Neo",sans-serif}
         div{background:#fff;padding:40px 48px;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.1);text-align:center}
         h1{font-size:22px;margin:0 0 8px}p{margin:0;color:#6B7280}</style></head>
