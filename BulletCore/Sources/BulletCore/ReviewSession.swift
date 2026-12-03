@@ -17,6 +17,7 @@ public struct ReviewCandidate: Identifiable, Equatable, Hashable, Codable, Senda
     public let text: String
     public let carryCount: Int
     public let source: ReviewSource
+    public var dueDate: JournalDate? = nil
 
     public var isOverMigrated: Bool { carryCount >= MigrationRules.overMigratedThreshold }
 }
@@ -67,7 +68,7 @@ public struct ReviewProgress: Codable, Equatable, Sendable {
     let date: JournalDate
     let fingerprint: [ReviewCandidate]
     let decisions: [Int: ReviewDecision]
-    let newItems: [String]
+    let newItems: [TaskItem]
 }
 
 /// 아침 정리 한 번. 화면은 이 값을 보여 주고 결정을 넣기만 한다.
@@ -75,7 +76,8 @@ public struct ReviewSession: Sendable {
     public let today: JournalDate
     public let candidates: [ReviewCandidate]
     public private(set) var decisions: [Int: ReviewDecision] = [:]
-    public private(set) var newItems: [String] = []
+    /// 정리하면서 새로 적은 일(`↻0`, 마감 날짜는 고를 수 있다).
+    public private(set) var newItems: [TaskItem] = []
 
     private let scheduledDocument: ScheduledDocument
     private let existingToday: DayDocument?
@@ -95,16 +97,16 @@ public struct ReviewSession: Sendable {
 
         if let lastDay {
             for task in lastDay.document.unfinishedTasks {
-                list.append(ReviewCandidate(id: list.count, text: task.text, carryCount: task.carryCount, source: .carried(from: lastDay.date)))
+                list.append(ReviewCandidate(id: list.count, text: task.text, carryCount: task.carryCount, source: .carried(from: lastDay.date), dueDate: task.dueDate))
             }
         }
         for entry in scheduled.dueEntries(on: today) {
             scheduledMap[list.count] = entry.item
-            list.append(ReviewCandidate(id: list.count, text: entry.item.text, carryCount: entry.item.carryCount, source: .scheduled(due: entry.item.date)))
+            list.append(ReviewCandidate(id: list.count, text: entry.item.text, carryCount: entry.item.carryCount, source: .scheduled(due: entry.item.date), dueDate: entry.item.dueDate))
         }
         for item in inbox.items {
             inboxMap[list.count] = item
-            list.append(ReviewCandidate(id: list.count, text: item.text, carryCount: 0, source: .inbox))
+            list.append(ReviewCandidate(id: list.count, text: item.text, carryCount: 0, source: .inbox, dueDate: item.dueDate))
         }
 
         self.today = today
@@ -140,10 +142,10 @@ public struct ReviewSession: Sendable {
         decisions[id] = nil
     }
 
-    public mutating func addNew(_ text: String) {
+    public mutating func addNew(_ text: String, dueDate: JournalDate? = nil) {
         let t = text.trimmed
         guard !t.isEmpty else { return }
-        newItems.append(t)
+        newItems.append(TaskItem(text: t, dueDate: dueDate))
     }
 
     public mutating func removeNew(at index: Int) {
@@ -179,23 +181,24 @@ public struct ReviewSession: Sendable {
             if let item = scheduledByCandidate[candidate.id] { removedScheduled.append(item) }
             if let item = inboxByCandidate[candidate.id] { processedInbox.append(item) }
 
-            // 살려 두는 결정(옮기기·미루기)마다 ↻ +1. 받은편지함은 새 일이라 0부터.
+            // 살려 두는 결정(옮기기·미루기)마다 ↻ +1. 받은편지함은 새 일이라 0부터. 마감 날짜는 따라간다.
+            let due = candidate.dueDate
             switch decision {
             case .migrate(let text):
-                added.append(TaskItem(text: text.trimmed, carryCount: candidate.carryCount + 1))
+                added.append(TaskItem(text: text.trimmed, carryCount: candidate.carryCount + 1, dueDate: due))
             case .postpone(let date):
-                addedScheduled.append(ScheduledItem(date: date, text: candidate.text, carryCount: candidate.carryCount + 1))
+                addedScheduled.append(ScheduledItem(date: date, text: candidate.text, carryCount: candidate.carryCount + 1, dueDate: due))
             case .split(let parts):
-                added += parts.map { TaskItem(text: $0.trimmed) }
+                added += parts.map { TaskItem(text: $0.trimmed, dueDate: due) }
             case .addToday:
-                added.append(TaskItem(text: candidate.text))
+                added.append(TaskItem(text: candidate.text, dueDate: due))
             case .markDone:
-                added.append(TaskItem(text: candidate.text, isDone: true))
+                added.append(TaskItem(text: candidate.text, isDone: true, dueDate: due))
             case .drop:
                 break
             }
         }
-        added += newItems.map { TaskItem(text: $0) }
+        added += newItems
 
         var todayPreview = existingToday ?? DayDocument()
         added.forEach { todayPreview.append($0) }

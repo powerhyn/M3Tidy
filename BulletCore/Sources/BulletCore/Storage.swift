@@ -194,8 +194,8 @@ public struct JournalRepository: Sendable {
     public func processInbox(_ actions: [(InboxItem, InboxAction)], today: JournalDate) throws {
         let added: [TaskItem] = actions.compactMap { item, action in
             switch action {
-            case .addToday: TaskItem(text: item.text)
-            case .markDone: TaskItem(text: item.text, isDone: true)
+            case .addToday: TaskItem(text: item.text, dueDate: item.dueDate)
+            case .markDone: TaskItem(text: item.text, isDone: true, dueDate: item.dueDate)
             case .delete: nil
             }
         }
@@ -203,10 +203,26 @@ public struct JournalRepository: Sendable {
         try removeFromInbox(actions.map(\.0))
     }
 
-    public func addTask(_ text: String, today: JournalDate) throws {
+    public func addTask(_ text: String, dueDate: JournalDate? = nil, today: JournalDate) throws {
         let t = text.trimmed
         guard !t.isEmpty else { return }
-        try appendToDay(today, [TaskItem(text: t)])
+        try appendToDay(today, [TaskItem(text: t, dueDate: dueDate)])
+    }
+
+    // MARK: 함께 쓰는 설정
+
+    public func loadSharedSettings() throws -> SharedSettings {
+        SharedSettings(parsing: try folder.read(SharedSettings.fileName) ?? "")
+    }
+
+    /// 설정 파일을 다시 읽고 고친 뒤 저장한다(모르는 줄은 그대로 둔다).
+    public func updateSharedSettings(_ change: (inout SharedSettings) -> Void) throws {
+        let current = try folder.read(SharedSettings.fileName)
+        var settings = SharedSettings(parsing: current ?? "")
+        let before = settings
+        change(&settings)
+        guard settings != before || current == nil else { return }
+        try folder.write(SharedSettings.fileName, settings.serialized(updating: current))
     }
 
     /// 오늘 파일을 다시 읽고 고친 뒤 저장한다.

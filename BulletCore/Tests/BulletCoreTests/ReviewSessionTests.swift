@@ -139,7 +139,7 @@ struct ReviewSessionTests {
         var restored = makeSession()
         restored.restore(progress)
         #expect(restored.decisions == s.decisions)
-        #expect(restored.newItems == ["새 일"])
+        #expect(restored.newItems.map(\.text) == ["새 일"])
     }
 
     @Test func 원본이_바뀌었으면_저장된_진행상황을_버린다() throws {
