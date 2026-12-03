@@ -9,6 +9,7 @@ xcodegen generate --quiet
 xcodebuild \
   -project M3BulletJournal.xcodeproj \
   -scheme M3BulletJournal \
+  -destination "platform=macOS,arch=$(uname -m)" \
   -configuration "${CONFIGURATION:-Release}" \
   -derivedDataPath build \
   -quiet \
